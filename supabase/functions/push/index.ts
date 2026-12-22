@@ -1,0 +1,305 @@
+// Llop de Mar · notificacions push al mòbil (Web Push).
+//
+// La funció no rep el text de les notificacions de l'app: compara les dades actuals
+// (ldm:outings, ldm:avisos) amb una foto desada a ldm:push_state i envia el que és nou:
+//   · avisos del club o del grup (kind "public")             → pref "avisos"
+//   · avisos personals (plaça des de la llista d'espera...)  → pref "meves"
+//   · sortida cancel·lada o canviada d'hora/dia               → pref "meves"
+//   · sortides noves del teu grup (setmana nova)              → pref "grup"
+//   · sortides d'altres grups que s'obren a tothom            → pref "tots"
+// Subscripcions: files app_data "ldm:push:<memberId>" = [{endpoint,keys,lang,prefs,ts}].
+//
+// POST {action:"check"}            → revisa i envia (l'app el crida després de desar; i un cron cada pocs minuts)
+// POST {action:"test",memberId}    → notificació de prova a aquest soci
+// Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (i opcional VAPID_SUBJECT).
+import webpush from "npm:web-push@3.6.7";
+
+const SUPA_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPA_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const TZ = "Europe/Madrid";
+const STATE_KEY = "ldm:push_state";
+const DRY: any[] | null = Deno.env.get("PUSH_DRY") ? [] : null; // només per a proves locals
+const NEW_AVISO_MAX_AGE_MS = 6 * 3600 * 1000;
+
+webpush.setVapidDetails(
+  Deno.env.get("VAPID_SUBJECT") || "https://remllopdemar.github.io/app/",
+  Deno.env.get("VAPID_PUBLIC_KEY")!,
+  Deno.env.get("VAPID_PRIVATE_KEY")!,
+);
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+// ── Supabase REST ───────────────────────────────────────────────────────────
+const H = () => ({ apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, "Content-Type": "application/json" });
+async function getRows(filter: string): Promise<{ key: string; value: any }[]> {
+  const r = await fetch(`${SUPA_URL}/rest/v1/app_data?select=key,value&${filter}`, { headers: H() });
+  if (!r.ok) throw new Error(`read ${filter}: ${r.status} ${await r.text()}`);
+  return await r.json();
+}
+async function cas(key: string, expected: unknown, next: unknown): Promise<boolean> {
+  const r = await fetch(`${SUPA_URL}/rest/v1/rpc/ldm_cas`, {
+    method: "POST", headers: H(),
+    body: JSON.stringify({ p_key: key, p_expected: expected, p_new: next }),
+  });
+  if (!r.ok) throw new Error(`cas ${key}: ${r.status} ${await r.text()}`);
+  return !!(await r.json())?.ok;
+}
+
+// ── Hora de Madrid ──────────────────────────────────────────────────────────
+function tzOffsetMs(utcMs: number): number {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(new Date(utcMs)).map((x) => [x.type, x.value]));
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return asUtc - Math.floor(utcMs / 1000) * 1000;
+}
+// Instant (ms UTC) de la data/hora local de Madrid.
+function madrid(dateStr: string, hh: number, mm: number, dayOffset = 0): number | null {
+  const [y, m, d] = String(dateStr || "").split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const guess = Date.UTC(y, m - 1, d + dayOffset, hh, mm);
+  let t = guess - tzOffsetMs(guess);
+  t = guess - tzOffsetMs(t);
+  return t;
+}
+
+// ── Regles de les sortides (copiades d'index.html) ─────────────────────────
+const GROUP_TIMES: Record<number, string> = { 1: "20:15", 2: "19:00", 3: "17:45", 4: "16:30", 5: "09:15", 6: "08:00" };
+const OPEN_RULES = { morningCutoffHour: 10, morning: { dayOffset: -1, hour: "20:00" }, afternoon: { dayOffset: 0, hour: "07:30" } };
+const isGeneral = (o: any) => !!o?.openAllGroups || Number(o?.groupId) === 0;
+function timeParts(o: any) {
+  const [h, m] = String(o?.time || GROUP_TIMES[o?.groupId] || "00:00").replace(".", ":").split(":").map(Number);
+  return { h: Number.isFinite(h) ? h : 0, m: Number.isFinite(m) ? m : 0 };
+}
+const startAt = (o: any) => { const { h, m } = timeParts(o); return madrid(o.date, h, m); };
+function isPast(o: any, now: number) { const s = startAt(o); return s == null ? true : now >= s + 15 * 60000; }
+function naturalOpenAt(o: any): number | null {
+  if (isGeneral(o)) return null;
+  const [y, mo, d] = String(o.date || "").split("-").map(Number);
+  if (!y) return null;
+  const dow = new Date(Date.UTC(y, mo - 1, d, 12)).getUTCDay();
+  if (!(dow === 1 || dow === 3) || !GROUP_TIMES[Number(o.groupId)]) return null;
+  const rule = timeParts(o).h < OPEN_RULES.morningCutoffHour ? OPEN_RULES.morning : OPEN_RULES.afternoon;
+  const [hh, mm] = rule.hour.split(":").map(Number);
+  return madrid(o.date, hh, mm, rule.dayOffset);
+}
+const openToAll = (o: any, now: number) => isGeneral(o) || !!o.isOpen || ((naturalOpenAt(o) ?? Infinity) <= now);
+const arr = (a: any) => (Array.isArray(a) ? a : []);
+const participants = (o: any) => [...arr(o.signups), ...arr(o.waitlist), ...arr(o.helmsmanSignups)];
+function freeSpots(o: any) {
+  const cap = Number(o.capacity || 8);
+  return Math.max(0, cap - arr(o.signups).filter((s: any) => !s.isReserve).length);
+}
+
+// ── Textos ──────────────────────────────────────────────────────────────────
+type L = "ca" | "es" | "fr" | "en" | "it" | "pt";
+const LOC: Record<L, string> = { ca: "ca-ES", es: "es-ES", fr: "fr-FR", en: "en-GB", it: "it-IT", pt: "pt-PT" };
+const T: Record<L, Record<string, string>> = {
+  ca: { club: "📢 Nou avís del club", grp: "📢 Avís del {0}", promo: "✅ Tens plaça", promoB: "Has entrat a {0}", promoR: "Has entrat com a reserva a {0}",
+    back: "↩️ Tornes a la llista d'espera", backB: "S'ha tancat la segona barca a {0}", cancel: "❌ Sortida cancel·lada", cancelB: "S'ha cancel·lat {0}",
+    mod: "✏️ Sortida canviada", modB: "{0} ara és {1}", week: "🚣 Ja et pots apuntar", all: "🔓 Obertes a tothom", free: "{0} places", free1: "1 plaça", full: "plena",
+    test: "🔔 Notificacions activades", testB: "Rebràs els avisos del club en aquest mòbil." },
+  es: { club: "📢 Nuevo aviso del club", grp: "📢 Aviso del {0}", promo: "✅ Tienes plaza", promoB: "Has entrado en {0}", promoR: "Has entrado como reserva en {0}",
+    back: "↩️ Vuelves a la lista de espera", backB: "Se ha cerrado la segunda barca en {0}", cancel: "❌ Salida cancelada", cancelB: "Se ha cancelado {0}",
+    mod: "✏️ Salida cambiada", modB: "{0} ahora es {1}", week: "🚣 Ya te puedes apuntar", all: "🔓 Abiertas a todos", free: "{0} plazas", free1: "1 plaza", full: "llena",
+    test: "🔔 Notificaciones activadas", testB: "Recibirás los avisos del club en este móvil." },
+  fr: { club: "📢 Nouvel avis du club", grp: "📢 Avis du {0}", promo: "✅ Vous avez une place", promoB: "Vous êtes inscrit à {0}", promoR: "Vous êtes réserve pour {0}",
+    back: "↩️ Retour en liste d'attente", backB: "Le deuxième bateau est fermé pour {0}", cancel: "❌ Sortie annulée", cancelB: "{0} est annulée",
+    mod: "✏️ Sortie modifiée", modB: "{0} est maintenant {1}", week: "🚣 Inscriptions ouvertes", all: "🔓 Ouvertes à tous", free: "{0} places", free1: "1 place", full: "complète",
+    test: "🔔 Notifications activées", testB: "Vous recevrez les avis du club sur ce téléphone." },
+  en: { club: "📢 New club notice", grp: "📢 Notice for {0}", promo: "✅ You've got a place", promoB: "You're now in {0}", promoR: "You're now reserve for {0}",
+    back: "↩️ Back on the waiting list", backB: "The second boat was closed for {0}", cancel: "❌ Outing cancelled", cancelB: "{0} has been cancelled",
+    mod: "✏️ Outing changed", modB: "{0} is now {1}", week: "🚣 Sign-ups are open", all: "🔓 Open to everyone", free: "{0} places", free1: "1 place", full: "full",
+    test: "🔔 Notifications on", testB: "You'll get club notices on this phone." },
+  it: { club: "📢 Nuovo avviso del club", grp: "📢 Avviso del {0}", promo: "✅ Hai un posto", promoB: "Sei entrato in {0}", promoR: "Sei entrato come riserva in {0}",
+    back: "↩️ Torni in lista d'attesa", backB: "È stata chiusa la seconda barca in {0}", cancel: "❌ Uscita annullata", cancelB: "{0} è stata annullata",
+    mod: "✏️ Uscita modificata", modB: "{0} ora è {1}", week: "🚣 Iscrizioni aperte", all: "🔓 Aperte a tutti", free: "{0} posti", free1: "1 posto", full: "piena",
+    test: "🔔 Notifiche attivate", testB: "Riceverai gli avvisi del club su questo telefono." },
+  pt: { club: "📢 Novo aviso do clube", grp: "📢 Aviso do {0}", promo: "✅ Tens lugar", promoB: "Entraste em {0}", promoR: "Entraste como reserva em {0}",
+    back: "↩️ Voltas à lista de espera", backB: "Fechou o segundo barco em {0}", cancel: "❌ Saída cancelada", cancelB: "{0} foi cancelada",
+    mod: "✏️ Saída alterada", modB: "{0} agora é {1}", week: "🚣 Já te podes inscrever", all: "🔓 Abertas a todos", free: "{0} lugares", free1: "1 lugar", full: "cheia",
+    test: "🔔 Notificações ativadas", testB: "Vais receber os avisos do clube neste telemóvel." },
+};
+const lng = (l: any): L => (l in T ? l : "ca");
+const fmt = (s: string, ...a: string[]) => s.replace(/\{(\d)\}/g, (_, i) => a[+i] ?? "");
+function plain(s: string, max = 180) {
+  const t = String(s || "").replace(/<[^>]*>/g, " ").replace(/[*_~`#>\[\]]/g, "").replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 1) + "…" : t;
+}
+
+type Ctx = { groups: any[]; outings: any[] };
+const gName = (ctx: Ctx, gid: any) =>
+  String(ctx.groups.find((g) => Number(g.id) === Number(gid))?.name || "").split(" · ")[0] || "Grup";
+function whenStr(o: { date: string; time: string }, l: L) {
+  const [y, m, d] = o.date.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(LOC[l], { weekday: "short", timeZone: "UTC" });
+  return `${wd} ${d}/${m} ${o.time || ""}`.trim();
+}
+function outLabel(ctx: Ctx, o: any, l: L) {
+  const name = isGeneral(o) ? plain(o.title || "Sortida oberta", 40) : gName(ctx, o.groupId);
+  return `${name} · ${whenStr(o, l)}`;
+}
+
+// ── Destinataris ────────────────────────────────────────────────────────────
+const memberGids = (m: any) => [Number(m.groupId || 0), Number(m.groupId2 || 0)].filter(Boolean);
+function entryMid(e: any, membres: any[]): number | null {
+  if (e?.mid) return Number(e.mid);
+  const m = membres.find((x) => x.name === e?.name && (!e?.gid || Number(x.groupId) === Number(e.gid)));
+  return m ? Number(m.id) : null;
+}
+
+type Msg = { mid: number; pref: string; build: (l: L) => { title: string; body: string }; tag: string };
+
+// ── Revisió principal ───────────────────────────────────────────────────────
+async function check() {
+  const now = Date.now();
+  const rows = await getRows(`key=in.(${["outings", "avisos", "membres", "groups"].map((k) => `"ldm:${k}"`).join(",")},"${STATE_KEY}")`);
+  const get = (k: string) => rows.find((r) => r.key === k)?.value;
+  const outings = arr(get("ldm:outings"));
+  const avisos = arr(get("ldm:avisos"));
+  const membres = arr(get("ldm:membres")).filter((m: any) => !m.pending && m.id);
+  const groups = arr(get("ldm:groups"));
+  const rawState = get(STATE_KEY);
+  const prev = arr(rawState)[0] || null;
+  const ctx: Ctx = { groups, outings };
+  const upcoming = outings.filter((o: any) => o && o.id && !isPast(o, now));
+
+  // Foto de les sortides futures (per detectar cancel·lacions i canvis)
+  const snap: Record<string, any> = {};
+  for (const o of upcoming) {
+    snap[o.id] = { d: o.date, t: o.time, g: Number(o.groupId || 0), gen: isGeneral(o), ttl: isGeneral(o) ? o.title : "",
+      p: [...new Set(participants(o).map((e) => entryMid(e, membres)).filter(Boolean))] };
+  }
+  const next: any = { v: 1, at: new Date(now).toISOString(), avisos: avisos.slice(0, 400).map((a: any) => a.id), outs: snap, grp: {}, all: {} };
+  for (const o of upcoming) {
+    if (!isGeneral(o)) next.grp[o.id] = 1;
+    if (openToAll(o, now)) next.all[o.id] = 1;
+  }
+
+  const msgs: Msg[] = [];
+  if (prev) {
+    const seen = new Set(arr(prev.avisos).map(String));
+    const toAll = (pred: (m: any) => boolean) => membres.filter(pred).map((m) => Number(m.id));
+
+    // 1) Avisos nous
+    for (const a of avisos) {
+      if (!a?.id || seen.has(String(a.id))) continue;
+      const created = Date.parse(a.createdAt || "") || 0;
+      if (now - created > NEW_AVISO_MAX_AGE_MS) continue;
+      if (a.kind === "public") {
+        const gid = a.audience === "group" ? Number(a.groupId) : 0;
+        const body = plain(a.text) || "🖼️";
+        const ids = toAll((m) => (gid ? memberGids(m).includes(gid) : true) && m.name !== a.byName);
+        for (const mid of ids) msgs.push({ mid, pref: "avisos", tag: `avis-${a.id}`,
+          build: (l) => ({ title: gid ? fmt(T[l].grp, gName(ctx, gid)) : T[l].club, body }) });
+      } else if (a.kind === "personal") {
+        const mid = a.toMemberId ? Number(a.toMemberId) : entryMid({ name: a.toName, gid: a.toGid }, membres);
+        if (!mid) continue;
+        const o = outings.find((x: any) => String(x.id) === String(a.outingId));
+        const lab = (l: L) => (o ? outLabel(ctx, o, l) : plain(a.message || a.text, 80));
+        if (a.type === "waitlist_promoted") {
+          const asRes = /com a reserva/.test(a.message || a.text || "");
+          msgs.push({ mid, pref: "meves", tag: `p-${a.id}`, build: (l) => ({ title: T[l].promo, body: fmt(asRes ? T[l].promoR : T[l].promoB, lab(l)) }) });
+        } else if (a.type === "second_boat_closed") {
+          msgs.push({ mid, pref: "meves", tag: `p-${a.id}`, build: (l) => ({ title: T[l].back, body: fmt(T[l].backB, lab(l)) }) });
+        } else {
+          msgs.push({ mid, pref: "meves", tag: `p-${a.id}`, build: () => ({ title: plain(a.title || "Llop de Mar", 60), body: plain(a.message || a.text) }) });
+        }
+      } else if (a.kind === "log" && a.type === "outing_deleted") {
+        const s = prev.outs?.[a.outingId];
+        if (!s || snap[a.outingId]) continue;
+        const o = { date: s.d, time: s.t, groupId: s.g, openAllGroups: s.gen, title: s.ttl };
+        for (const mid of arr(s.p)) msgs.push({ mid: Number(mid), pref: "meves", tag: `c-${a.outingId}`,
+          build: (l) => ({ title: T[l].cancel, body: fmt(T[l].cancelB, outLabel(ctx, o, l)) }) });
+      }
+    }
+
+    // 2) Sortides canviades de dia o hora
+    for (const o of upcoming) {
+      const s = prev.outs?.[o.id];
+      if (!s || (s.d === o.date && s.t === o.time)) continue;
+      const before = { ...o, date: s.d, time: s.t };
+      for (const mid of snap[o.id].p) msgs.push({ mid: Number(mid), pref: "meves", tag: `m-${o.id}`,
+        build: (l) => ({ title: T[l].mod, body: fmt(T[l].modB, outLabel(ctx, before, l), whenStr(o, l)) }) });
+    }
+
+    // 3) Sortides noves del teu grup i 4) sortides que s'obren a tothom: un sol missatge per soci
+    const newGrp = upcoming.filter((o: any) => !isGeneral(o) && !prev.grp?.[o.id] && !prev.outs?.[o.id]);
+    const newAll = upcoming.filter((o: any) => openToAll(o, now) && !prev.all?.[o.id]);
+    const byDate = (a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time);
+    newGrp.sort(byDate); newAll.sort(byDate);
+    for (const m of membres) {
+      const mid = Number(m.id), gids = memberGids(m);
+      const mine = newGrp.filter((o: any) => gids.includes(Number(o.groupId)));
+      if (mine.length) msgs.push({ mid, pref: "grup", tag: `w-${mine[0].id}`,
+        build: (l) => ({ title: T[l].week, body: mine.map((o: any) => outLabel(ctx, o, l)).join(" · ") }) });
+      const others = newAll.filter((o: any) =>
+        (isGeneral(o) || !gids.includes(Number(o.groupId))) && !snap[o.id].p.includes(mid));
+      if (others.length) msgs.push({ mid, pref: "tots", tag: `a-${others[0].id}`,
+        build: (l) => ({ title: T[l].all, body: others.map((o: any) => {
+          const f = freeSpots(o);
+          return `${outLabel(ctx, o, l)} (${f === 0 ? T[l].full : f === 1 ? T[l].free1 : fmt(T[l].free, String(f))})`;
+        }).join(" · ") }) });
+    }
+  }
+
+  // Desem l'estat abans d'enviar: si una altra revisió ha passat alhora, no enviem res repetit.
+  if (!(await cas(STATE_KEY, rawState ?? null, [next]))) return { ok: true, skipped: "concurrent" };
+  if (!msgs.length) return { ok: true, sent: 0, init: !prev };
+  return { ok: true, ...(await deliver(msgs)) };
+}
+
+// ── Enviament ───────────────────────────────────────────────────────────────
+async function deliver(msgs: Msg[]) {
+  const mids = [...new Set(msgs.map((m) => m.mid))];
+  const subRows = await getRows(`key=in.(${mids.map((id) => `"ldm:push:${id}"`).join(",")})`);
+  let sent = 0, failed = 0;
+  for (const row of subRows) {
+    const mid = Number(row.key.split(":")[2]);
+    const subs = arr(row.value).filter((s: any) => s?.endpoint && s?.keys);
+    const dead = new Set<string>();
+    for (const msg of msgs.filter((x) => x.mid === mid)) {
+      for (const s of subs) {
+        if (s.prefs && s.prefs[msg.pref] === false) continue;
+        const { title, body } = msg.build(lng(s.lang));
+        try {
+          if (DRY) { DRY.push({ mid, lang: s.lang, prefOff: false, title, body, tag: msg.tag, endpoint: s.endpoint }); if (!s.endpoint.includes("dead")) { sent++; continue; } throw { statusCode: 410 }; }
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
+            JSON.stringify({ title, body, tag: msg.tag }), { TTL: 12 * 3600, urgency: "high" });
+          sent++;
+        } catch (e: any) {
+          failed++;
+          if (e?.statusCode === 404 || e?.statusCode === 410) dead.add(s.endpoint);
+          else console.warn("push error", e?.statusCode, e?.body || e?.message);
+        }
+      }
+    }
+    if (dead.size) await cas(row.key, row.value, subs.filter((s: any) => !dead.has(s.endpoint)));
+  }
+  return { sent, failed, ...(DRY ? { dry: DRY.splice(0) } : {}) };
+}
+
+async function test(mid: number) {
+  if (!mid) return { ok: false, error: "memberId" };
+  return { ok: true, ...(await deliver([{ mid, pref: "test", tag: "test",
+    build: (l) => ({ title: T[l].test, body: T[l].testB }) }])) };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const b = await req.json().catch(() => ({}));
+    if (b.action === "test") return json(await test(Number(b.memberId)));
+    return json(await check());
+  } catch (e: any) {
+    console.error(e);
+    return json({ ok: false, error: String(e?.message || e) }, 500);
+  }
+});

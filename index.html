@@ -52,7 +52,8 @@ function langSelect(dark){return `<select data-noi18n onchange="setLang(this.val
 // Etiquetes de la barra inferior que no hi caben en alguns idiomes.
 const NAV_SHORT={es:{Calendari:"Agenda"},fr:{Calendari:"Agenda"},it:{Calendari:"Agenda"},pt:{Calendari:"Agenda",Enquestes:"Votos"}};
 function navLabel(lb){return (NAV_SHORT[LANG]&&NAV_SHORT[LANG][lb])||tr(lb);}
-const I18N_DATA=[["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Masculino"],
+const I18N_DATA=[["🏆 Entrenaments de competició (nous o cancel·lats)", "🏆 Entrenamientos de competición (nuevos o cancelados)", "🏆 Entraînements de compétition (nouveaux ou annulés)", "🏆 Competition training (new or cancelled)", "🏆 Allenamenti agonistici (nuovi o annullati)", "🏆 Treinos de competição (novos ou cancelados)"],
+["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Masculino"],
 ["Femení", "Femenino", "Féminin", "Women's", "Femminile", "Feminino"],
 ["Mixt", "Mixto", "Mixte", "Mixed", "Misto", "Misto"],
 ["Hi vaig", "Voy", "J'y vais", "I'm going", "Ci vado", "Vou"],
@@ -731,7 +732,30 @@ const I18N_DATA=[["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Mas
 ["🖼️ Carregant imatge...","🖼️ Cargando imagen...","🖼️ Chargement de l'image...","🖼️ Loading image...","🖼️ Caricamento immagine...","🖼️ A carregar imagem..."],
 ["Toca per tancar","Toca para cerrar","Touchez pour fermer","Tap to close","Tocca per chiudere","Toque para fechar"],
 ["No s'ha pogut llegir la imatge.","No se ha podido leer la imagen.","Impossible de lire l'image.","Could not read the image.","Impossibile leggere l'immagine.","Não foi possível ler a imagem."],
-["No s'ha pogut pujar la imatge. Torna-ho a provar.","No se ha podido subir la imagen. Vuelve a intentarlo.","Impossible d'envoyer l'image. Réessayez.","Could not upload the image. Please try again.","Impossibile caricare l'immagine. Riprova.","Não foi possível enviar a imagem. Tente novamente."]];
+["No s'ha pogut pujar la imatge. Torna-ho a provar.","No se ha podido subir la imagen. Vuelve a intentarlo.","Impossible d'envoyer l'image. Réessayez.","Could not upload the image. Please try again.","Impossibile caricare l'immagine. Riprova.","Não foi possível enviar a imagem. Tente novamente."],
+["🔔 Avisos al mòbil", "🔔 Avisos en el móvil", "🔔 Notifications sur le téléphone", "🔔 Phone notifications", "🔔 Avvisi sul telefono", "🔔 Avisos no telemóvel"],
+["Rep una notificació quan hi hagi un avís nou, quan aconsegueixis plaça, si es cancel·la una sortida o quan s'obrin les sortides.", "Recibe una notificación cuando haya un aviso nuevo, cuando consigas plaza, si se cancela una salida o cuando se abran las salidas.", "Recevez une notification lors d'un nouvel avis, quand vous obtenez une place, si une sortie est annulée ou quand les sorties ouvrent.", "Get a notification when there's a new notice, when you get a place, if an outing is cancelled or when outings open.", "Ricevi una notifica quando c'è un nuovo avviso, quando ottieni un posto, se un'uscita viene annullata o quando si aprono le uscite.", "Recebe uma notificação quando houver um aviso novo, quando conseguires lugar, se uma saída for cancelada ou quando abrirem as saídas."],
+["Activar notificacions", "Activar notificaciones", "Activer les notifications", "Turn on notifications", "Attiva le notifiche", "Ativar notificações"],
+["Activant...", "Activando...", "Activation...", "Turning on...", "Attivazione...", "A ativar..."],
+["Ara no (les pots activar a Avisos)", "Ahora no (puedes activarlas en Avisos)", "Pas maintenant (activables dans Avis)", "Not now (you can turn them on in Notices)", "Non ora (puoi attivarle in Avvisi)", "Agora não (podes ativá-las em Avisos)"],
+["A l'iPhone primer cal posar l'app a la pantalla d'inici:", "En el iPhone primero hay que poner la app en la pantalla de inicio:", "Sur iPhone, ajoutez d'abord l'app à l'écran d'accueil :", "On iPhone, first add the app to your Home Screen:", "Su iPhone, prima aggiungi l'app alla schermata Home:", "No iPhone, primeiro adiciona a app ao ecrã principal:"],
+["1. Obre-la amb Safari i toca el botó Compartir ⬆️", "1. Ábrela con Safari y toca el botón Compartir ⬆️", "1. Ouvrez-la avec Safari et touchez le bouton Partager ⬆️", "1. Open it in Safari and tap the Share button ⬆️", "1. Aprila con Safari e tocca il pulsante Condividi ⬆️", "1. Abre-a no Safari e toca no botão Partilhar ⬆️"],
+["2. Tria «Afegir a la pantalla d'inici»", "2. Elige «Añadir a pantalla de inicio»", "2. Choisissez « Sur l'écran d'accueil »", "2. Choose “Add to Home Screen”", "2. Scegli «Aggiungi alla schermata Home»", "2. Escolhe «Adicionar ao ecrã principal»"],
+["3. Obre l'app des de la nova icona i activa aquí les notificacions.", "3. Abre la app desde el nuevo icono y activa aquí las notificaciones.", "3. Ouvrez l'app depuis la nouvelle icône et activez ici les notifications.", "3. Open the app from the new icon and turn on notifications here.", "3. Apri l'app dalla nuova icona e attiva qui le notifiche.", "3. Abre a app a partir do novo ícone e ativa aqui as notificações."],
+["🔔 Notificacions activades en aquest mòbil", "🔔 Notificaciones activadas en este móvil", "🔔 Notifications activées sur ce téléphone", "🔔 Notifications on for this phone", "🔔 Notifiche attivate su questo telefono", "🔔 Notificações ativadas neste telemóvel"],
+["Notificacions activades en aquest mòbil.", "Notificaciones activadas en este móvil.", "Notifications activées sur ce téléphone.", "Notifications on for this phone.", "Notifiche attivate su questo telefono.", "Notificações ativadas neste telemóvel."],
+["Desactivar en aquest mòbil", "Desactivar en este móvil", "Désactiver sur ce téléphone", "Turn off on this phone", "Disattiva su questo telefono", "Desativar neste telemóvel"],
+["No s'han pogut activar les notificacions. Torna-ho a provar.", "No se han podido activar las notificaciones. Vuelve a intentarlo.", "Impossible d'activer les notifications. Réessayez.", "Couldn't turn on notifications. Please try again.", "Impossibile attivare le notifiche. Riprova.", "Não foi possível ativar as notificações. Tenta de novo."],
+["Has bloquejat les notificacions d'aquesta web. Per activar-les, canvia el permís als ajustos del navegador o del mòbil.", "Has bloqueado las notificaciones de esta web. Para activarlas, cambia el permiso en los ajustes del navegador o del móvil.", "Vous avez bloqué les notifications de ce site. Pour les activer, modifiez l'autorisation dans les réglages du navigateur ou du téléphone.", "You've blocked notifications for this site. To turn them on, change the permission in your browser or phone settings.", "Hai bloccato le notifiche di questo sito. Per attivarle, cambia il permesso nelle impostazioni del browser o del telefono.", "Bloqueaste as notificações deste site. Para as ativar, muda a permissão nas definições do navegador ou do telemóvel."],
+["Aquest navegador no pot rebre notificacions. Prova-ho amb Chrome a l'Android o amb Safari a l'iPhone.", "Este navegador no puede recibir notificaciones. Pruébalo con Chrome en Android o con Safari en iPhone.", "Ce navigateur ne peut pas recevoir de notifications. Essayez Chrome sur Android ou Safari sur iPhone.", "This browser can't receive notifications. Try Chrome on Android or Safari on iPhone.", "Questo browser non può ricevere notifiche. Prova con Chrome su Android o Safari su iPhone.", "Este navegador não pode receber notificações. Experimenta o Chrome no Android ou o Safari no iPhone."],
+["📢 Avisos del club i del grup", "📢 Avisos del club y del grupo", "📢 Avis du club et du groupe", "📢 Club and group notices", "📢 Avvisi del club e del gruppo", "📢 Avisos do clube e do grupo"],
+["✅ Les meves sortides (plaça, cancel·lació, canvis)", "✅ Mis salidas (plaza, cancelación, cambios)", "✅ Mes sorties (place, annulation, changements)", "✅ My outings (place, cancellation, changes)", "✅ Le mie uscite (posto, annullamento, modifiche)", "✅ As minhas saídas (lugar, cancelamento, alterações)"],
+["🚣 Sortides noves del meu grup", "🚣 Salidas nuevas de mi grupo", "🚣 Nouvelles sorties de mon groupe", "🚣 New outings for my group", "🚣 Nuove uscite del mio gruppo", "🚣 Novas saídas do meu grupo"],
+["🔓 Sortides d'altres grups obertes a tothom", "🔓 Salidas de otros grupos abiertas a todos", "🔓 Sorties d'autres groupes ouvertes à tous", "🔓 Other groups' outings open to everyone", "🔓 Uscite di altri gruppi aperte a tutti", "🔓 Saídas de outros grupos abertas a todos"],
+["📢 Avisos publicats pels caps", "📢 Avisos publicados por los jefes", "📢 Avis publiés par les chefs", "📢 Notices posted by group leaders", "📢 Avvisi pubblicati dai capigruppo", "📢 Avisos publicados pelos chefes"],
+["❌ Sortides cancel·lades o canviades", "❌ Salidas canceladas o cambiadas", "❌ Sorties annulées ou modifiées", "❌ Cancelled or changed outings", "❌ Uscite annullate o modificate", "❌ Saídas canceladas ou alteradas"],
+["🔓 Sortides obertes a tothom", "🔓 Salidas abiertas a todos", "🔓 Sorties ouvertes à tous", "🔓 Outings open to everyone", "🔓 Uscite aperte a tutti", "🔓 Saídas abertas a todos"],
+["🆕 Socis nous pendents d'aprovar", "🆕 Socios nuevos pendientes de aprobar", "🆕 Nouveaux membres à approuver", "🆕 New members awaiting approval", "🆕 Nuovi soci da approvare", "🆕 Novos sócios por aprovar"]];
 const I18N=(()=>{
   if(LANG==="ca")return null;
   const col={es:1,fr:2,en:3,it:4,pt:5}[LANG];
@@ -1142,6 +1166,7 @@ function save(key,cap=null){
       if(r.busy){console.warn("⚠️ Massa canvis simultanis ["+key+"]");return {error:null,conflict:true};}
       if(r.error){setSyncError(key,r.error);return {error:r.error};}
       rememberBase(key,r.written);
+      if(key==="outings"||key==="avisos"||key==="trainings")pushKick();
       // Si mentrestant no hi ha hagut altres canvis locals, mostrem la versió fusionada.
       if(JSON.stringify(S[key]??null)===mineStr&&stableStr(r.written)!==stableStr(mine)){
         S[key]=r.written;store.set("ldm:"+key,S[key]);
@@ -1290,6 +1315,7 @@ document.addEventListener("click",e=>{
 
 function doLogout(force=false){
   if(!force&&S.role){go({showLogoutConfirm:true});return;}
+  if(localStorage.getItem("ldm:pushMid"))pushDisable(true);
   store.set("ldm:session",null);
   go({role:null,loginStep:"choose",pinErr:false,pinErrMsg:"",memberId:null,userName:"",
       userGroupId:null,userSections:[],capGroupId:null,selectedMemberId:null,
@@ -1847,6 +1873,7 @@ async function tryPin(){
     if(await hashPatronPin(v)===PATRON_HASH){
       store.set("ldm:session",{role:"patron",authVersion:SECURITY_VERSION});
       go({role:"patron",loginStep:"choose",pinErr:false,pinErrMsg:""});
+      pushRefreshState();
     } else {
       go({pinErr:true,pinErrMsg:"Codi incorrecte"});
     }
@@ -1927,6 +1954,7 @@ function doLoginSoci(m){
   go({role,capGroupId:m.isCap?m.groupId:null,memberId:m.id,userName:m.name,
       userGroupId:m.groupId,userSections:m.sections,loginStep:"choose",
       pinErr:false,pinErrMsg:"",loginName:"",section:m.sections.includes("competicio")?"competicio":"social"});
+  pushRefreshState();
 }
 
 function togRegComp(id){const c=safeArr(S.regComp);go({regComp:c.includes(id)?c.filter(x=>x!==id):[...c,id]});}
@@ -2619,7 +2647,7 @@ function renderHomeEnquestes(){
 }
 function renderInici(){
   const soc=S.role==="patron"||S.userSections.includes("social");
-  return renderCapAttendanceReminder()+(soc?renderMyNextOuting():"")+renderHomeTrainings()+renderHomeAvisos()+renderMeteo()+(soc?renderHomeSortides():"")+renderHomeEnquestes()+`<div style="margin:12px 14px 4px">${lbl("📅 Calendari del club")}</div>`+renderClubAgenda()+`<div style="height:14px"></div>`;
+  return renderCapAttendanceReminder()+renderPushPrompt()+(soc?renderMyNextOuting():"")+renderHomeTrainings()+renderHomeAvisos()+renderMeteo()+(soc?renderHomeSortides():"")+renderHomeEnquestes()+`<div style="margin:12px 14px 4px">${lbl("📅 Calendari del club")}</div>`+renderClubAgenda()+`<div style="height:14px"></div>`;
 }
 
 // ── Grups de competició (Masculí, Femení, Mixt) i els seus entrenaments ──────
@@ -2922,7 +2950,7 @@ function renderAvisos(){
     return`<div style="border-radius:12px;margin:8px 14px 0;overflow:hidden;border:.5px solid ${a.pin?RED:BORDER}">${a.pin?`<div style="background:${RED};padding:4px 12px;font-size:14px;font-weight:700;color:#fff;text-transform:uppercase">📌 Avís important · ${audienceLabel(a)}</div>`:`<div style="background:${st.bg};padding:4px 12px;font-size:14px;font-weight:700;color:${st.col};text-transform:uppercase">${st.ico} Avís ${audienceLabel(a)}</div>`}<div style="background:#fff;padding:12px 14px">${avisImgHtml(a)}${a.text?`<div style="font-size:18px;color:#1a1a18;line-height:1.55;margin-bottom:8px">${richText(a.text)}</div>`:""}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:15px;color:${MUTED}">⚓ ${author} · ${esc(a.date||"")}</span>${userCanManageContent()?`<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button onclick="avisImgDraft={};go({editAvisId:${a.id},showAvisForm:false})" style="background:none;border:.5px solid ${BORDER};border-radius:6px;color:${DARK};font-size:15px;padding:3px 8px;cursor:pointer">Editar</button>${S.role==="patron"?`<button onclick="togglePin(${a.id})" style="background:none;border:.5px solid ${BORDER};border-radius:6px;color:${MUTED};font-size:15px;padding:3px 8px;cursor:pointer">${a.pin?"Desfixar":"📌 Fixar"}</button><button onclick="delAvis(${a.id})" style="background:none;border:.5px solid ${BORDER};border-radius:6px;color:${RED};font-size:15px;padding:3px 8px;cursor:pointer">Eliminar</button>`:""}</div>`:""}</div></div></div>`;
   }).join("");
   const empty=!publics.length?cc(`<div style="font-size:17px;color:${MUTED};text-align:center;padding:1.5rem 0">Cap avís publicat</div>`):"";
-  return createBtn+form+cards+empty+`<div style="height:14px"></div>`;
+  return renderPushPanel()+createBtn+form+cards+empty+`<div style="height:14px"></div>`;
 }
 
 function attendanceStatsForOutings(outings){
@@ -4698,9 +4726,138 @@ async function initApp(){
 
   setupRealtimeSync();
   setupForegroundRefresh();
+  pushRefreshState();
 
   // ── Refresc automàtic cada 60s com a xarxa de seguretat ───────────────────
   setInterval(()=>refreshFromSupabase({renderNow:true,silent:true}),60000);
+}
+
+// ── Notificacions push al mòbil ──────────────────────────────────────────────
+// El soci les activa en aquest dispositiu; la subscripció es desa a app_data "ldm:push:<memberId>"
+// (una fila per soci, amb un element per mòbil). L'enviament el fa la funció de Supabase "push",
+// que compara les dades amb l'última revisió: l'app només l'avisa després de desar sortides o avisos.
+const PUSH_VAPID="BEpXgL9A9ZNpUQTLQ-FhnOlQ4hjA99IJff0WUYA4d6gx4gmnp-ckqZqObOclelv6odcVcrk_w3FjXML6gSutyuA";
+const PUSH_FN=SUPA_URL+"/functions/v1/push";
+const PUSH_PREFS_PATRO=[["avisos","📢 Avisos publicats pels caps"],["sortides","❌ Sortides cancel·lades o canviades"],["tots","🔓 Sortides obertes a tothom"],["altes","🆕 Socis nous pendents d'aprovar"]];
+const PUSH_PREFS=[["avisos","📢 Avisos del club i del grup"],["meves","✅ Les meves sortides (plaça, cancel·lació, canvis)"],["grup","🚣 Sortides noves del meu grup"],["tots","🔓 Sortides d'altres grups obertes a tothom"]];
+const PUSH_PREF_ENTRENA=["entrena","🏆 Entrenaments de competició (nous o cancel·lats)"];
+// Preferències que veu cada soci: les de sortides només si és de Social; la d'entrenaments si és d'algun grup de competició.
+function pushPrefsFor(){
+  if(pushMember()==="patro")return PUSH_PREFS_PATRO;
+  const m=currentMember(),soc=!m||safeArr(m.sections).includes("social");
+  return [...(soc?PUSH_PREFS:PUSH_PREFS.filter(([k])=>k==="avisos")),...(memberCompGroups(m).length?[PUSH_PREF_ENTRENA]:[])];
+}
+const PUSH={state:"",prefs:{avisos:true,meves:true,grup:true,tots:true,sortides:true,altes:true,entrena:true},busy:false,err:""};
+try{Object.assign(PUSH.prefs,JSON.parse(localStorage.getItem("ldm:pushPrefs")||"{}"));}catch(e){}
+const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const pushIsIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const pushStandalone=()=>window.navigator.standalone===true||window.matchMedia?.("(display-mode: standalone)").matches;
+// Destinatari: id del soci, o "patro" (el patró entra amb clau i no té fitxa de soci).
+const pushMember=()=>S.role==="patron"?"patro":(S.role==="soci"||S.role==="cap")&&S.memberId?Number(S.memberId):null;
+function pushKey(mid){return "ldm:push:"+mid;}
+function b64ToBytes(s){const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+async function pushReg(){return navigator.serviceWorker.getRegistration("./")||null;}
+async function pushRefreshState(){
+  let st;
+  if(!pushSupported())st=pushIsIOS()&&!pushStandalone()?"ios-install":"unsupported";
+  else if(Notification.permission==="denied")st="denied";
+  else{
+    const reg=await pushReg().catch(()=>null);
+    if(reg)reg.update().catch(()=>{}); // agafa la versió nova del service worker si n'hi ha
+    const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
+    st=sub&&Notification.permission==="granted"&&String(localStorage.getItem("ldm:pushMid"))===String(pushMember())?"on":"off";
+    // Un cop al dia confirmem que la subscripció continua desada (per si el mòbil l'ha renovat).
+    if(st==="on"&&localStorage.getItem("ldm:pushSync")!==td())pushSaveSub(sub).then(()=>localStorage.setItem("ldm:pushSync",td())).catch(()=>{});
+  }
+  if(st!==PUSH.state){PUSH.state=st;bgRender();}
+  return st;
+}
+// Desa (o treu, amb remove=true) aquest mòbil a la fila del soci. Fa servir ldm_cas per no trepitjar altres mòbils.
+async function pushWriteRow(mid,sub,remove=false){
+  const key=pushKey(mid),me=sub.toJSON();
+  for(let i=0;i<6;i++){
+    const {data,error}=await supa.from("app_data").select("value").eq("key",key).maybeSingle();
+    if(error)throw error;
+    const cur=data?data.value:null;
+    const list=(Array.isArray(cur)?cur:[]).filter(s=>s&&s.endpoint!==me.endpoint);
+    if(!remove)list.push({endpoint:me.endpoint,keys:me.keys,lang:LANG,prefs:{...PUSH.prefs},ts:nowIso(),ua:pushIsIOS()?"ios":/Android/.test(navigator.userAgent)?"android":"other"});
+    const r=await supa.rpc("ldm_cas",{p_key:key,p_expected:cur,p_new:list});
+    if(r.error){const {error:e2}=await supa.from("app_data").upsert({key,value:list},{onConflict:"key"});if(e2)throw e2;return;}
+    if(r.data&&r.data.ok)return;
+  }
+  throw new Error("busy");
+}
+async function pushSaveSub(sub){const mid=pushMember();if(!mid||!sub)return;await pushWriteRow(mid,sub);}
+async function pushEnable(){
+  const mid=pushMember();if(!mid||PUSH.busy)return;
+  PUSH.busy=true;PUSH.err="";render();
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){PUSH.busy=false;await pushRefreshState();render();return;}
+    const reg=await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(PUSH_VAPID)});
+    await pushSaveSub(sub);
+    localStorage.setItem("ldm:pushMid",String(mid));localStorage.setItem("ldm:pushSync",td());
+    PUSH.state="on";
+    fetch(PUSH_FN,{method:"POST",headers:pushHeaders(),body:JSON.stringify({action:"test",memberId:mid})}).catch(()=>{});
+    showToast("ok","Notificacions activades en aquest mòbil.");
+  }catch(e){
+    console.warn("push enable",e);
+    PUSH.err="No s'han pogut activar les notificacions. Torna-ho a provar.";
+  }
+  PUSH.busy=false;render();
+}
+async function pushDisable(silent=false){
+  const mid=pushMember()||localStorage.getItem("ldm:pushMid")||null;
+  try{
+    const reg=await pushReg();const sub=reg?await reg.pushManager.getSubscription():null;
+    if(sub){if(mid)await pushWriteRow(mid,sub,true).catch(()=>{});await sub.unsubscribe().catch(()=>{});}
+  }catch(e){console.warn("push disable",e);}
+  localStorage.removeItem("ldm:pushMid");
+  PUSH.state="";
+  if(!silent){await pushRefreshState();render();}
+}
+async function pushSetPref(k,v){
+  PUSH.prefs[k]=!!v;localStorage.setItem("ldm:pushPrefs",JSON.stringify(PUSH.prefs));
+  try{const reg=await pushReg();const sub=reg?await reg.pushManager.getSubscription():null;if(sub)await pushSaveSub(sub);}catch(e){console.warn("push prefs",e);}
+}
+function pushHeaders(){return {"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY};}
+// Després de desar sortides o avisos, demanem a la funció que miri si hi ha res a notificar.
+let pushKickTimer=null;
+function pushKick(){
+  clearTimeout(pushKickTimer);
+  pushKickTimer=setTimeout(()=>{fetch(PUSH_FN,{method:"POST",headers:pushHeaders(),body:'{"action":"check"}',keepalive:true}).catch(()=>{});},1500);
+}
+function pushHide(){localStorage.setItem("ldm:pushHide","1");render();}
+// Targeta d'Inici: només mentre no estan activades i el soci no ha dit "Ara no".
+function renderPushPrompt(){
+  if(!pushMember()||localStorage.getItem("ldm:pushHide"))return "";
+  if(!["off","ios-install"].includes(PUSH.state))return "";
+  return cc(`<div style="font-size:18px;font-weight:800;color:${DARK};margin-bottom:6px">🔔 Avisos al mòbil</div>
+    <div style="font-size:16px;color:#333;line-height:1.4;margin-bottom:10px">Rep una notificació quan hi hagi un avís nou, quan aconsegueixis plaça, si es cancel·la una sortida o quan s'obrin les sortides.</div>
+    ${PUSH.state==="ios-install"?renderPushIosHelp():`<button onclick="pushEnable()" ${PUSH.busy?"disabled":""} style="width:100%;padding:11px;background:${DARK};border:none;border-radius:10px;color:#fff;font-weight:800;font-size:18px;cursor:pointer;margin-bottom:8px">${PUSH.busy?"Activant...":"Activar notificacions"}</button>`}
+    ${PUSH.err?`<div style="font-size:15px;color:${RED};margin-bottom:8px">${esc(PUSH.err)}</div>`:""}
+    <button onclick="pushHide()" style="width:100%;padding:8px;background:transparent;border:.5px solid ${BORDER};border-radius:10px;color:${MUTED};font-size:16px;cursor:pointer">Ara no (les pots activar a Avisos)</button>`,"border:1.5px solid "+DARK);
+}
+function renderPushIosHelp(){
+  return `<div style="font-size:16px;color:#333;line-height:1.45;background:#eef0fa;border-radius:10px;padding:10px 12px;margin-bottom:8px">A l'iPhone primer cal posar l'app a la pantalla d'inici:<br>1. Obre-la amb Safari i toca el botó Compartir ⬆️<br>2. Tria «Afegir a la pantalla d'inici»<br>3. Obre l'app des de la nova icona i activa aquí les notificacions.</div>`;
+}
+// Panell a la pantalla d'Avisos: estat i preferències.
+function renderPushPanel(){
+  if(!pushMember()||!PUSH.state)return "";
+  const st=PUSH.state;
+  if(st==="on"){
+    const checks=pushPrefsFor().map(([k,t])=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:16px;color:#1a1a18;cursor:pointer"><input type="checkbox" ${PUSH.prefs[k]!==false?"checked":""} onchange="pushSetPref('${k}',this.checked)" style="width:20px;height:20px;flex-shrink:0"><span>${t}</span></label>`).join("");
+    return `<details style="background:#fff;border-radius:14px;margin:10px 14px 0;border:.5px solid ${BORDER}"><summary style="list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700;color:${GREEN}">🔔 Notificacions activades en aquest mòbil</span><span style="font-size:22px;color:${MUTED}">▾</span></summary><div style="padding:0 14px 12px">${checks}<button onclick="pushDisable()" style="width:100%;margin-top:8px;padding:9px;background:#fff;border:.5px solid ${BORDER};border-radius:9px;color:${RED};font-size:16px;cursor:pointer">Desactivar en aquest mòbil</button></div></details>`;
+  }
+  let body;
+  if(st==="ios-install")body=renderPushIosHelp();
+  else if(st==="denied")body=`<div style="font-size:16px;color:#333;line-height:1.4">Has bloquejat les notificacions d'aquesta web. Per activar-les, canvia el permís als ajustos del navegador o del mòbil.</div>`;
+  else if(st==="unsupported")body=`<div style="font-size:16px;color:#333;line-height:1.4">Aquest navegador no pot rebre notificacions. Prova-ho amb Chrome a l'Android o amb Safari a l'iPhone.</div>`;
+  else body=`<div style="font-size:16px;color:#333;line-height:1.4;margin-bottom:10px">Rep una notificació quan hi hagi un avís nou, quan aconsegueixis plaça, si es cancel·la una sortida o quan s'obrin les sortides.</div><button onclick="pushEnable()" ${PUSH.busy?"disabled":""} style="width:100%;padding:11px;background:${DARK};border:none;border-radius:10px;color:#fff;font-weight:800;font-size:18px;cursor:pointer">${PUSH.busy?"Activant...":"Activar notificacions"}</button>${PUSH.err?`<div style="font-size:15px;color:${RED};margin-top:8px">${esc(PUSH.err)}</div>`:""}`;
+  return cc(`<div style="font-size:17px;font-weight:800;color:${DARK};margin-bottom:6px">🔔 Avisos al mòbil</div>${body}`);
 }
 
 let realtimeChannel=null;

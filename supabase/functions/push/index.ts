@@ -13,9 +13,10 @@
 // POST {action:"test",memberId}    → notificació de prova a aquest soci
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (i opcional VAPID_SUBJECT).
 import webpush from "npm:web-push@3.6.7";
+import postgres from "npm:postgres@3.4.5";
 
-const SUPA_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPA_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// Connexió directa a la base de dades (l'API REST amb la clau de servei no funciona en aquest projecte).
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
 const TZ = "Europe/Madrid";
 const STATE_KEY = "ldm:push_state";
 const DRY: any[] | null = Deno.env.get("PUSH_DRY") ? [] : null; // només per a proves locals
@@ -27,8 +28,7 @@ async function ensureVapid() {
   if (vapidReady) return;
   let pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!pub || !priv) {
-    const r = await fetch(`${SUPA_URL}/rest/v1/push_config?select=key,value`, { headers: H() });
-    const rows: { key: string; value: string }[] = r.ok ? await r.json() : [];
+    const rows = await configRows(["vapid_public", "vapid_private"]);
     pub = rows.find((x) => x.key === "vapid_public")?.value;
     priv = rows.find((x) => x.key === "vapid_private")?.value;
   }
@@ -45,20 +45,19 @@ const CORS = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-// ── Supabase REST ───────────────────────────────────────────────────────────
-const H = () => ({ apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, "Content-Type": "application/json" });
-async function getRows(filter: string): Promise<{ key: string; value: any }[]> {
-  const r = await fetch(`${SUPA_URL}/rest/v1/app_data?select=key,value&${filter}`, { headers: H() });
-  if (!r.ok) throw new Error(`read ${filter}: ${r.status} ${await r.text()}`);
-  return await r.json();
+// ── Base de dades ───────────────────────────────────────────────────────────
+async function getRows(keys: string[]): Promise<{ key: string; value: any }[]> {
+  if (!keys.length) return [];
+  return [...(await sql`select key, value from public.app_data where key = any(${keys})`)] as any;
 }
+async function configRows(keys: string[]): Promise<{ key: string; value: string }[]> {
+  return [...(await sql`select key, value from public.push_config where key = any(${keys})`)] as any;
+}
+// Desat atòmic amb ldm_cas. expected null/undefined = la fila no existeix (NULL de SQL, no JSON null).
 async function cas(key: string, expected: unknown, next: unknown): Promise<boolean> {
-  const r = await fetch(`${SUPA_URL}/rest/v1/rpc/ldm_cas`, {
-    method: "POST", headers: H(),
-    body: JSON.stringify({ p_key: key, p_expected: expected, p_new: next }),
-  });
-  if (!r.ok) throw new Error(`cas ${key}: ${r.status} ${await r.text()}`);
-  return !!(await r.json())?.ok;
+  const exp = expected === null || expected === undefined ? null : sql.json(expected as any);
+  const [r] = await sql`select public.ldm_cas(${key}, ${exp}::jsonb, ${sql.json(next as any)}::jsonb) as r`;
+  return !!r?.r?.ok;
 }
 
 // ── Hora de Madrid ──────────────────────────────────────────────────────────
@@ -170,7 +169,7 @@ type Msg = { mid: number; pref: string; build: (l: L) => { title: string; body: 
 // ── Revisió principal ───────────────────────────────────────────────────────
 async function check() {
   const now = Date.now();
-  const rows = await getRows(`key=in.(${["outings", "avisos", "membres", "groups"].map((k) => `"ldm:${k}"`).join(",")},"${STATE_KEY}")`);
+  const rows = await getRows([...["outings", "avisos", "membres", "groups"].map((k) => `ldm:${k}`), STATE_KEY]);
   const get = (k: string) => rows.find((r) => r.key === k)?.value;
   const outings = arr(get("ldm:outings"));
   const avisos = arr(get("ldm:avisos"));
@@ -271,9 +270,7 @@ async function check() {
 // sense fila, buit o error de lectura = ningú. Es llegeix a cada enviament.
 async function audience(): Promise<"all" | Set<number>> {
   try {
-    const r = await fetch(`${SUPA_URL}/rest/v1/push_config?select=value&key=eq.audience`, { headers: H() });
-    if (!r.ok) return new Set();
-    const v = String((await r.json())?.[0]?.value ?? "").trim();
+    const v = String((await configRows(["audience"]))[0]?.value ?? "").trim();
     if (v.toLowerCase() === "all") return "all";
     return new Set(v.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n) && n > 0));
   } catch (_) {
@@ -288,7 +285,7 @@ async function deliver(allMsgs: Msg[]) {
   if (!msgs.length) return { sent: 0, failed: 0, held };
   if (!DRY) await ensureVapid();
   const mids = [...new Set(msgs.map((m) => m.mid))];
-  const subRows = await getRows(`key=in.(${mids.map((id) => `"ldm:push:${id}"`).join(",")})`);
+  const subRows = await getRows(mids.map((id) => `ldm:push:${id}`));
   let sent = 0, failed = 0;
   for (const row of subRows) {
     const mid = Number(row.key.split(":")[2]);

@@ -21,11 +21,21 @@ const STATE_KEY = "ldm:push_state";
 const DRY: any[] | null = Deno.env.get("PUSH_DRY") ? [] : null; // només per a proves locals
 const NEW_AVISO_MAX_AGE_MS = 6 * 3600 * 1000;
 
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT") || "https://remllopdemar.github.io/app/",
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
-);
+// Claus VAPID: secrets de la funció o, si no n'hi ha, la taula push_config (RLS sense polítiques: només service role).
+let vapidReady = false;
+async function ensureVapid() {
+  if (vapidReady) return;
+  let pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (!pub || !priv) {
+    const r = await fetch(`${SUPA_URL}/rest/v1/push_config?select=key,value`, { headers: H() });
+    const rows: { key: string; value: string }[] = r.ok ? await r.json() : [];
+    pub = rows.find((x) => x.key === "vapid_public")?.value;
+    priv = rows.find((x) => x.key === "vapid_private")?.value;
+  }
+  if (!pub || !priv) throw new Error("VAPID keys missing");
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "https://remllopdemar.github.io/app/", pub, priv);
+  vapidReady = true;
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -258,6 +268,7 @@ async function check() {
 
 // ── Enviament ───────────────────────────────────────────────────────────────
 async function deliver(msgs: Msg[]) {
+  if (!DRY) await ensureVapid();
   const mids = [...new Set(msgs.map((m) => m.mid))];
   const subRows = await getRows(`key=in.(${mids.map((id) => `"ldm:push:${id}"`).join(",")})`);
   let sent = 0, failed = 0;

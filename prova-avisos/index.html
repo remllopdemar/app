@@ -36,7 +36,7 @@ const PATRON_HASH="sha256:5d68dae99f397486f78617d24e7fa99337911b8705b5dd02208487
 const SUPA_URL="https://nibwwwtrwngiopqcqufi.supabase.co";
 const SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pYnd3d3Ryd25naW9wcWNxdWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1OTM2NzAsImV4cCI6MjA5NTE2OTY3MH0.xTqIiMpU2MWnQ7c5PQur0TKKsay8Vl75dIKovs9QSg4";
 const supa=window.supabase.createClient(SUPA_URL,SUPA_KEY);
-const SUPA_KEYS=["membres","groups","avisos","outings","sessions","results","polls","events"];
+const SUPA_KEYS=["membres","groups","avisos","outings","sessions","results","polls","events","trainings"];
 // ─────────────────────────────────────────────────────────────────────────────
 const DARK="#1b3a7a",RED="#c8102e",GREEN="#1b6b3a",BG="#f4f1eb",MUTED="#7a7872",BORDER="#ddd9d0";
 // ── Idiomes (traducció de la interfície) ─────────────────────────────────────
@@ -52,7 +52,64 @@ function langSelect(dark){return `<select data-noi18n onchange="setLang(this.val
 // Etiquetes de la barra inferior que no hi caben en alguns idiomes.
 const NAV_SHORT={es:{Calendari:"Agenda"},fr:{Calendari:"Agenda"},it:{Calendari:"Agenda"},pt:{Calendari:"Agenda",Enquestes:"Votos"}};
 function navLabel(lb){return (NAV_SHORT[LANG]&&NAV_SHORT[LANG][lb])||tr(lb);}
-const I18N_DATA=[["Aquest navegador no suporta xifrat segur.","Este navegador no admite cifrado seguro.","Ce navigateur ne prend pas en charge le chiffrement sécurisé.","This browser does not support secure encryption.","Questo browser non supporta la crittografia sicura.","Este navegador não suporta encriptação segura."],
+const I18N_DATA=[["🏆 Entrenaments de competició (nous o cancel·lats)", "🏆 Entrenamientos de competición (nuevos o cancelados)", "🏆 Entraînements de compétition (nouveaux ou annulés)", "🏆 Competition training (new or cancelled)", "🏆 Allenamenti agonistici (nuovi o annullati)", "🏆 Treinos de competição (novos ou cancelados)"],
+["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Masculino"],
+["Femení", "Femenino", "Féminin", "Women's", "Femminile", "Feminino"],
+["Mixt", "Mixto", "Mixte", "Mixed", "Misto", "Misto"],
+["Hi vaig", "Voy", "J'y vais", "I'm going", "Ci vado", "Vou"],
+["No puc", "No puedo", "Je ne peux pas", "I can't", "Non posso", "Não posso"],
+["Ple", "Lleno", "Complet", "Full", "Completo", "Cheio"],
+["Entrenador", "Entrenador", "Entraîneur", "Coach", "Allenatore", "Treinador"],
+["Esborrar", "Borrar", "Supprimer", "Delete", "Elimina", "Apagar"],
+["Grup social", "Grupo social", "Groupe social", "Social group", "Gruppo sociale", "Grupo social"],
+["Grup social *", "Grupo social *", "Groupe social *", "Social group *", "Gruppo sociale *", "Grupo social *"],
+["Grup de competició *", "Grupo de competición *", "Groupe de compétition *", "Competition group *", "Gruppo agonistico *", "Grupo de competição *"],
+["Grups de competició", "Grupos de competición", "Groupes de compétition", "Competition groups", "Gruppi agonistici", "Grupos de competição"],
+["El teu grup de competició", "Tu grupo de competición", "Votre groupe de compétition", "Your competition group", "Il tuo gruppo agonistico", "O teu grupo de competição"],
+["Pots triar-ne més d'un.", "Puedes elegir más de uno.", "Vous pouvez en choisir plusieurs.", "You can choose more than one.", "Puoi sceglierne più di uno.", "Podes escolher mais do que um."],
+["Tria el teu grup de competició", "Elige tu grupo de competición", "Choisissez votre groupe de compétition", "Choose your competition group", "Scegli il tuo gruppo agonistico", "Escolhe o teu grupo de competição"],
+["Ets al grup {}. Toca'l per sortir-ne.", "Estás en el grupo {}. Tócalo para salir.", "Vous êtes dans le groupe {}. Touchez-le pour en sortir.", "You're in the {} group. Tap it to leave.", "Sei nel gruppo {}. Toccalo per uscirne.", "Estás no grupo {}. Toca nele para sair."],
+["Tria el teu grup per veure'n els entrenaments i apuntar-t'hi.", "Elige tu grupo para ver sus entrenamientos y apuntarte.", "Choisissez votre groupe pour voir ses entraînements et vous y inscrire.", "Choose your group to see its training sessions and sign up.", "Scegli il tuo gruppo per vederne gli allenamenti e iscriverti.", "Escolhe o teu grupo para veres os treinos e inscreveres-te."],
+["Propers entrenaments", "Próximos entrenamientos", "Prochains entraînements", "Upcoming training sessions", "Prossimi allenamenti", "Próximos treinos"],
+["Cap entrenament programat", "Ningún entrenamiento programado", "Aucun entraînement programmé", "No training sessions scheduled", "Nessun allenamento programmato", "Nenhum treino agendado"],
+["Veure entrenaments passats", "Ver entrenamientos pasados", "Voir les entraînements passés", "Show past training sessions", "Vedi allenamenti passati", "Ver treinos passados"],
+["Amagar entrenaments passats", "Ocultar entrenamientos pasados", "Masquer les entraînements passés", "Hide past training sessions", "Nascondi allenamenti passati", "Ocultar treinos passados"],
+["Veure entrenaments", "Ver entrenamientos", "Voir les entraînements", "See training sessions", "Vedi allenamenti", "Ver treinos"],
+["Nou entrenament", "Nuevo entrenamiento", "Nouvel entraînement", "New training session", "Nuovo allenamento", "Novo treino"],
+["Lloc (opcional)", "Lugar (opcional)", "Lieu (facultatif)", "Place (optional)", "Luogo (facoltativo)", "Local (opcional)"],
+["Nota (opcional), ex. Portar roba de recanvi", "Nota (opcional), ej. Traer ropa de recambio", "Note (facultatif), ex. Apporter des vêtements de rechange", "Note (optional), e.g. Bring spare clothes", "Nota (facoltativa), es. Portare un cambio", "Nota (opcional), ex. Trazer roupa para trocar"],
+["Places (0 = sense límit)", "Plazas (0 = sin límite)", "Places (0 = sans limite)", "Places (0 = no limit)", "Posti (0 = senza limite)", "Lugares (0 = sem limite)"],
+["Repetir setmanes", "Repetir semanas", "Répéter des semaines", "Repeat weeks", "Ripeti settimane", "Repetir semanas"],
+["Només aquest dia", "Solo este día", "Seulement ce jour", "Only this day", "Solo questo giorno", "Só este dia"],
+["{} setmanes", "{} semanas", "{} semaines", "{} weeks", "{} settimane", "{} semanas"],
+["{} hi van", "{} van", "{} y vont", "{} going", "{} ci vanno", "{} vão"],
+["No poden: {}", "No pueden: {}", "Ne peuvent pas : {}", "Can't make it: {}", "Non possono: {}", "Não podem: {}"],
+["Encara no hi ha ningú.", "Todavía no hay nadie.", "Personne pour l'instant.", "Nobody yet.", "Ancora nessuno.", "Ainda não há ninguém."],
+["Afegir soci…", "Añadir socio…", "Ajouter un membre…", "Add member…", "Aggiungi socio…", "Adicionar sócio…"],
+["Els socis s'apunten sols al seu grup. Aquí pots veure qui hi ha, afegir-ne o treure'n i marcar els entrenadors (🎽), que podran crear entrenaments del seu grup.", "Los socios se apuntan solos a su grupo. Aquí puedes ver quién hay, añadir o quitar socios y marcar a los entrenadores (🎽), que podrán crear entrenamientos de su grupo.", "Les membres s'inscrivent eux-mêmes à leur groupe. Ici vous pouvez voir qui en fait partie, en ajouter ou en retirer et désigner les entraîneurs (🎽), qui pourront créer des entraînements pour leur groupe.", "Members join their group themselves. Here you can see who's in it, add or remove people and mark the coaches (🎽), who can create training sessions for their group.", "I soci si iscrivono da soli al loro gruppo. Qui puoi vedere chi c'è, aggiungerne o toglierne e segnare gli allenatori (🎽), che potranno creare allenamenti del loro gruppo.", "Os sócios inscrevem-se sozinhos no seu grupo. Aqui podes ver quem está, adicionar ou retirar e marcar os treinadores (🎽), que poderão criar treinos do seu grupo."],
+["Els socis s'apunten sols al seu grup. Aquí pots veure qui hi ha i afegir-ne o treure'n.", "Los socios se apuntan solos a su grupo. Aquí puedes ver quién hay y añadir o quitar socios.", "Les membres s'inscrivent eux-mêmes à leur groupe. Ici vous pouvez voir qui en fait partie et en ajouter ou en retirer.", "Members join their group themselves. Here you can see who's in it and add or remove people.", "I soci si iscrivono da soli al loro gruppo. Qui puoi vedere chi c'è e aggiungerne o toglierne.", "Os sócios inscrevem-se sozinhos no seu grupo. Aqui podes ver quem está e adicionar ou retirar."],
+["Registre de km", "Registro de km", "Journal des km", "Km log", "Registro km", "Registo de km"],
+["Només competició", "Solo competición", "Compétition uniquement", "Competition only", "Solo agonistica", "Só competição"],
+["— Sense grup social —", "— Sin grupo social —", "— Sans groupe social —", "— No social group —", "— Senza gruppo sociale —", "— Sem grupo social —"],
+["Tria el grup social, o treu la secció Social.", "Elige el grupo social, o quita la sección Social.", "Choisissez le groupe social, ou retirez la section Social.", "Choose the social group, or remove the Social section.", "Scegli il gruppo sociale, o togli la sezione Sociale.", "Escolhe o grupo social, ou retira a secção Social."],
+["Tria almenys un grup de competició.", "Elige al menos un grupo de competición.", "Choisissez au moins un groupe de compétition.", "Choose at least one competition group.", "Scegli almeno un gruppo agonistico.", "Escolhe pelo menos um grupo de competição."],
+["Vols deixar el grup de competició {}?", "¿Quieres dejar el grupo de competición {}?", "Voulez-vous quitter le groupe de compétition {} ?", "Leave the {} competition group?", "Vuoi lasciare il gruppo agonistico {}?", "Queres sair do grupo de competição {}?"],
+["Canviar del grup {} al grup {}?", "¿Cambiar del grupo {} al grupo {}?", "Passer du groupe {} au groupe {} ?", "Switch from the {} group to the {} group?", "Passare dal gruppo {} al gruppo {}?", "Mudar do grupo {} para o grupo {}?"],
+["Només pots estar en {} grups de competició.", "Solo puedes estar en {} grupos de competición.", "Vous ne pouvez être que dans {} groupes de compétition.", "You can only be in {} competition groups.", "Puoi stare solo in {} gruppi agonistici.", "Só podes estar em {} grupos de competição."],
+["Afegir {} al grup de competició {}?", "¿Añadir a {} al grupo de competición {}?", "Ajouter {} au groupe de compétition {} ?", "Add {} to the {} competition group?", "Aggiungere {} al gruppo agonistico {}?", "Adicionar {} ao grupo de competição {}?"],
+["Treure {} del grup de competició {}?", "¿Quitar a {} del grupo de competición {}?", "Retirer {} du groupe de compétition {} ?", "Remove {} from the {} competition group?", "Togliere {} dal gruppo agonistico {}?", "Retirar {} do grupo de competição {}?"],
+["Treure {} com a entrenador del grup {}?", "¿Quitar a {} como entrenador del grupo {}?", "Retirer {} comme entraîneur du groupe {} ?", "Remove {} as coach of the {} group?", "Togliere {} come allenatore del gruppo {}?", "Retirar {} como treinador do grupo {}?"],
+["Fer {} entrenador del grup {}? Podrà crear i esborrar entrenaments d'aquest grup.", "¿Hacer a {} entrenador del grupo {}? Podrá crear y borrar entrenamientos de este grupo.", "Faire de {} l'entraîneur du groupe {} ? Il pourra créer et supprimer des entraînements de ce groupe.", "Make {} coach of the {} group? They'll be able to create and delete this group's training sessions.", "Rendere {} allenatore del gruppo {}? Potrà creare ed eliminare allenamenti di questo gruppo.", "Tornar {} treinador do grupo {}? Poderá criar e apagar treinos deste grupo."],
+["Tria un soci.", "Elige un socio.", "Choisissez un membre.", "Choose a member.", "Scegli un socio.", "Escolhe um sócio."],
+["Tria el grup.", "Elige el grupo.", "Choisissez le groupe.", "Choose the group.", "Scegli il gruppo.", "Escolhe o grupo."],
+["Posa la data i l'hora.", "Pon la fecha y la hora.", "Indiquez la date et l'heure.", "Enter the date and time.", "Inserisci data e ora.", "Indica a data e a hora."],
+["{} entrenaments creats.", "{} entrenamientos creados.", "{} entraînements créés.", "{} training sessions created.", "{} allenamenti creati.", "{} treinos criados."],
+["Entrenament creat.", "Entrenamiento creado.", "Entraînement créé.", "Training session created.", "Allenamento creato.", "Treino criado."],
+["Esborrar aquest entrenament? Hi ha {} persones apuntades.", "¿Borrar este entrenamiento? Hay {} personas apuntadas.", "Supprimer cet entraînement ? {} personnes sont inscrites.", "Delete this training session? {} people have signed up.", "Eliminare questo allenamento? Ci sono {} persone iscritte.", "Apagar este treino? Há {} pessoas inscritas."],
+["Esborrar aquest entrenament?", "¿Borrar este entrenamiento?", "Supprimer cet entraînement ?", "Delete this training session?", "Eliminare questo allenamento?", "Apagar este treino?"],
+["L'entrenament és ple.", "El entrenamiento está lleno.", "L'entraînement est complet.", "The training session is full.", "L'allenamento è al completo.", "O treino está cheio."],
+["Aquest entrenament ja no existeix.", "Este entrenamiento ya no existe.", "Cet entraînement n'existe plus.", "This training session no longer exists.", "Questo allenamento non esiste più.", "Este treino já não existe."],
+["Aquest navegador no suporta xifrat segur.","Este navegador no admite cifrado seguro.","Ce navigateur ne prend pas en charge le chiffrement sécurisé.","This browser does not support secure encryption.","Questo browser non supporta la crittografia sicura.","Este navegador não suporta encriptação segura."],
 ["Grup {}","Grupo {}","Groupe {}","Group {}","Gruppo {}","Grupo {}"],
 ["Grup E Matins","Grupo E Mañanas","Groupe E Matins","Group E Mornings","Gruppo E Mattina","Grupo E Manhãs"],
 ["Grup","Grupo","Groupe","Group","Gruppo","Grupo"],
@@ -845,7 +902,8 @@ const DEF={
   sessions:[],
   results:[],
   polls:[],
-  events:[]
+  events:[],
+  trainings:[]
 };
 
 // "Grup E Matins" ara es diu "Grup E" (també si ve de dades guardades abans del canvi).
@@ -886,6 +944,8 @@ let S={
   results:loadData("results"),
   polls:loadData("polls"),
   events:loadData("events"),
+  trainings:loadData("trainings"),
+  showTrainingForm:false,showTrainingHistory:false,compGroupOpen:{},
 };
 
 function normalizeSections(secs){
@@ -893,8 +953,7 @@ function normalizeSections(secs){
   (Array.isArray(secs)?secs:[]).forEach(sec=>{
     if((sec==="social"||sec==="competicio")&&!out.includes(sec))out.push(sec);
   });
-  // Norma del club: qualsevol soci de competició també és soci de social.
-  if(out.includes("competicio")&&!out.includes("social"))out.push("social");
+  // Des del 22/12/2026 un soci pot ser només de competició (sense grup social).
   return out.length?out:["social"];
 }
 
@@ -926,6 +985,7 @@ function userGroupIds(){const m=currentMember();const ids=m?memberGroupIds(m):[N
 function userInGroup(gid){return !!Number(gid)&&userGroupIds().includes(Number(gid));}
 function userEntryGid(o){return (o&&!isGeneralOuting(o)&&userInGroup(o.groupId))?Number(o.groupId):S.userGroupId;}
 function memberEntryGid(m,o){return (o&&!isGeneralOuting(o)&&memberInGroup(m,o.groupId))?Number(o.groupId):m.groupId;}
+function memberAllGroupsLabel(m){return [memberGroupsLabel(m),...memberCompGroups(m).map(compName)].filter(Boolean).join(" + ")||"—";}
 function memberGroupsLabel(m){return memberGroupIds(m).map(g=>gname(g).split(" · ")[0]).filter(Boolean).join(" + ");}
 function userCanManageContent(){return S.role==="patron"||memberIsWebmaster(currentMember());}
 function readOnlyMode(){return !!S.syncErr;}
@@ -1106,7 +1166,7 @@ function save(key,cap=null){
       if(r.busy){console.warn("⚠️ Massa canvis simultanis ["+key+"]");return {error:null,conflict:true};}
       if(r.error){setSyncError(key,r.error);return {error:r.error};}
       rememberBase(key,r.written);
-      if(key==="outings"||key==="avisos")pushKick();
+      if(key==="outings"||key==="avisos"||key==="trainings")pushKick();
       // Si mentrestant no hi ha hagut altres canvis locals, mostrem la versió fusionada.
       if(JSON.stringify(S[key]??null)===mineStr&&stableStr(r.written)!==stableStr(mine)){
         S[key]=r.written;store.set("ldm:"+key,S[key]);
@@ -1775,15 +1835,17 @@ function renderLogin(){
   // ── FORMULARI DE REGISTRE ─────────────────────────────────────────────────
   if(S.loginStep==="register"){
     const grpOpts=S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("");
+    const regSel=`width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(27,58,122,.9);color:#fff;font-size:18px;outline:none;box-sizing:border-box;margin-bottom:10px`;
     const secBtn=(sec,label)=>`<button onclick="togRegSec('${sec}')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.regSections.includes(sec)?"#fff":"rgba(255,255,255,.2)"};background:${S.regSections.includes(sec)?"rgba(255,255,255,.15)":"transparent"};color:#fff;font-size:17px;font-weight:${S.regSections.includes(sec)?700:400};cursor:pointer">${label}</button>`;
     return wrap(`<div style="width:100%;max-width:320px">
       <div style="color:#fff;font-size:22px;font-weight:700;text-align:center;margin-bottom:18px">Crear compte nou</div>
       ${txtInp("reg-nom","Nom i cognom *")}
-      <select id="reg-grup" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(27,58,122,.9);color:#fff;font-size:18px;outline:none;box-sizing:border-box;margin-bottom:10px">${grpOpts}</select>
       <div style="margin-bottom:12px">
         <div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Seccions *</div>
         <div style="display:flex;gap:8px">${secBtn("competicio","🏆 Competició")}${secBtn("social","⚓ Social")}</div>
       </div>
+      ${S.regSections.includes("social")?`<div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Grup social *</div><select id="reg-grup" style="${regSel}">${grpOpts}</select>`:""}
+      ${S.regSections.includes("competicio")?`<div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Grup de competició *</div><div style="display:flex;gap:6px;margin-bottom:12px">${COMP_GROUPS.map(g=>{const on=safeArr(S.regComp).includes(g.id);return `<button onclick="togRegComp('${g.id}')" style="flex:1;padding:10px 4px;border-radius:8px;border:1.5px solid ${on?"#fff":"rgba(255,255,255,.2)"};background:${on?"rgba(255,255,255,.15)":"transparent"};color:#fff;font-size:16px;font-weight:${on?700:400};cursor:pointer">${g.ico} ${g.name}</button>`;}).join("")}</div><div style="font-size:14px;color:rgba(255,255,255,.45);margin:-6px 0 12px">Pots triar-ne més d'un.</div>`:""}
       ${pinInp("reg-pin","Crea la teva clau (mínim 6 car.) *")}
       ${pinInp("reg-pin2","Confirma la clau *")}
       ${errDiv(S.regErr)}
@@ -1895,6 +1957,7 @@ function doLoginSoci(m){
   pushRefreshState();
 }
 
+function togRegComp(id){const c=safeArr(S.regComp);go({regComp:c.includes(id)?c.filter(x=>x!==id):[...c,id]});}
 function togRegSec(sec){
   const next=S.regSections.includes(sec)?S.regSections.filter(x=>x!==sec):[...S.regSections,sec];
   go({regSections:normalizeSections(next)});
@@ -1902,15 +1965,19 @@ function togRegSec(sec){
 
 async function submitRegister(){
   const nom=cleanName(document.getElementById("reg-nom")?.value||"");
-  const gid=parseInt(document.getElementById("reg-grup")?.value)||S.groups[0]?.id;
+  const soc=S.regSections.includes("social"),compSec=S.regSections.includes("competicio");
+  const gid=soc?(parseInt(document.getElementById("reg-grup")?.value)||S.groups[0]?.id):null;
+  const comp=compSec?safeArr(S.regComp).filter(id=>compGroup(id)):[];
   const pin=document.getElementById("reg-pin")?.value||"";
   const pin2=document.getElementById("reg-pin2")?.value||"";
   if(!nom)return go({regErr:"El nom és obligatori"});
   if(!S.regSections.length)return go({regErr:"Selecciona almenys una secció"});
+  if(compSec&&!comp.length)return go({regErr:"Tria el teu grup de competició"});
   if(pin.length<MIN_PIN_LEN)return go({regErr:`La clau ha de tenir mínim ${MIN_PIN_LEN} caràcters`});
   if(pin!==pin2)return go({regErr:"Les claus no coincideixen"});
   try{
     const member={id:Date.now(),name:nom,groupId:gid,sections:normalizeSections(S.regSections),pin:null,isCap:false,pending:true};
+    if(comp.length)member.compGroups=comp;
     member.pin=await hashMemberPin(pin,member);
     S.membres.push(member);
     save("membres");
@@ -2579,7 +2646,224 @@ function renderHomeEnquestes(){
   return cc(`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">${lbl("📊 Enquestes")}<span style="background:#eef0fa;color:${DARK};font-size:14px;font-weight:800;padding:2px 8px;border-radius:20px">${open.length}</span></div>${body}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button onclick="go({screen:'vots'})" style="border:none;background:${BG};border-radius:8px;color:${DARK};font-size:15px;font-weight:800;padding:6px 9px;cursor:pointer">Veure enquestes</button></div>`);
 }
 function renderInici(){
-  return renderCapAttendanceReminder()+renderPushPrompt()+renderMyNextOuting()+renderHomeAvisos()+renderMeteo()+renderHomeSortides()+renderHomeEnquestes()+`<div style="margin:12px 14px 4px">${lbl("📅 Calendari del club")}</div>`+renderClubAgenda()+`<div style="height:14px"></div>`;
+  const soc=S.role==="patron"||S.userSections.includes("social");
+  return renderCapAttendanceReminder()+renderPushPrompt()+(soc?renderMyNextOuting():"")+renderHomeTrainings()+renderHomeAvisos()+renderMeteo()+(soc?renderHomeSortides():"")+renderHomeEnquestes()+`<div style="margin:12px 14px 4px">${lbl("📅 Calendari del club")}</div>`+renderClubAgenda()+`<div style="height:14px"></div>`;
+}
+
+// ── Grups de competició (Masculí, Femení, Mixt) i els seus entrenaments ──────
+// Són a part dels grups socials A–F. El soci s'hi apunta ell mateix (m.compGroups).
+// Entrenadors (m.compCoach) i patró/webmaster creen entrenaments (S.trainings).
+const COMP_GROUPS=[{id:"M",name:"Masculí",ico:"🔵"},{id:"F",name:"Femení",ico:"🔴"},{id:"X",name:"Mixt",ico:"🟣"}];
+const COMP_MAX_PER_MEMBER=3; // quants grups de competició pot tenir un soci alhora
+function compGroup(id){return COMP_GROUPS.find(g=>g.id===id)||null;}
+function compName(id){const g=compGroup(id);return g?`${g.ico} ${g.name}`:"";}
+function memberCompGroups(m){return safeArr(m?.compGroups).filter(id=>compGroup(id));}
+function memberCompCoach(m){return safeArr(m?.compCoach).filter(id=>compGroup(id));}
+function userCompGroups(){return memberCompGroups(currentMember());}
+function userCanManageTraining(cg){
+  if(S.role==="patron"||memberIsWebmaster(currentMember()))return true;
+  return !!cg&&memberCompCoach(currentMember()).includes(cg);
+}
+function userManagedCompGroups(){return COMP_GROUPS.map(g=>g.id).filter(id=>userCanManageTraining(id));}
+function trainingStart(t){return new Date(`${t.date}T${normalizeTimeStr(t.time||"00:00")||"00:00"}:00`);}
+function isPastTraining(t){const d=trainingStart(t);return isNaN(d)?false:Date.now()>d.getTime()+2*3600*1000;}
+function sortTrainings(a,b){return String(a.date).localeCompare(String(b.date))||String(a.time||"").localeCompare(String(b.time||""));}
+function canSeeTraining(t){return userManagedCompGroups().includes(t.cg)||userCompGroups().includes(t.cg);}
+function trainingState(t){
+  const mid=Number(S.memberId||0);
+  if(!mid)return null;
+  if(safeArr(t.going).some(e=>Number(e.mid)===mid))return "going";
+  if(safeArr(t.notGoing).some(e=>Number(e.mid)===mid))return "not";
+  return null;
+}
+async function trainingTxn(mutate){
+  // Rellegim, apliquem el canvi i desem; si algú ha tocat el mateix entrenament alhora, ho tornem a fer.
+  for(let attempt=0;attempt<8;attempt++){
+    await refreshKeysFromSupabase(["trainings"],{renderNow:false,silent:true});
+    const ok=mutate();
+    if(ok===false){render();return;}
+    render();
+    const r=await save("trainings");
+    if(!r?.conflict){render();return r;}
+    await new Promise(res=>setTimeout(res,(150+Math.random()*350)*Math.min(attempt+1,4)));
+  }
+  showToast("error","Hi ha molta gent apuntant-se ara mateix. Torna-ho a provar.");
+}
+function setTrainingAttend(id,state){
+  const m=currentMember();if(!m||!canWriteNow())return;
+  const entry={mid:Number(m.id),name:m.name};
+  return trainingTxn(()=>{
+    const t=S.trainings.find(x=>String(x.id)===String(id));
+    if(!t){showToast("error","Aquest entrenament ja no existeix.");return false;}
+    const was=safeArr(t.going).some(e=>Number(e.mid)===entry.mid);
+    t.going=safeArr(t.going).filter(e=>Number(e.mid)!==entry.mid);
+    t.notGoing=safeArr(t.notGoing).filter(e=>Number(e.mid)!==entry.mid);
+    if(state==="going"){
+      const cap=Number(t.capacity||0);
+      if(cap&&!was&&t.going.length>=cap){showToast("error","L'entrenament és ple.");return false;}
+      t.going.push(entry);
+    }else if(state==="not")t.notGoing.push(entry);
+    return true;
+  });
+}
+function setMyCompGroup(cg){
+  const m=currentMember();if(!m||!compGroup(cg)||!canWriteNow())return;
+  const cur=memberCompGroups(m);
+  const leaving=cur.includes(cg);
+  let next;
+  if(leaving){
+    if(!confirm(`Vols deixar el grup de competició ${compGroup(cg).name}?`))return;
+    next=cur.filter(x=>x!==cg);
+  }else if(COMP_MAX_PER_MEMBER===1){
+    if(cur.length&&!confirm(`Canviar del grup ${compGroup(cur[0]).name} al grup ${compGroup(cg).name}?`))return;
+    next=[cg];
+  }else{
+    if(cur.length>=COMP_MAX_PER_MEMBER)return alert(`Només pots estar en ${COMP_MAX_PER_MEMBER} grups de competició.`);
+    next=[...cur,cg];
+  }
+  applyMemberCompGroups(m,next);
+}
+function applyMemberCompGroups(m,next){
+  if(next.length)m.compGroups=next;else delete m.compGroups;
+  if(next.length&&!safeArr(m.sections).includes("competicio"))m.sections=normalizeSections([...safeArr(m.sections),"competicio"]);
+  if(Number(m.id)===Number(S.memberId))S.userSections=normalizeSections(m.sections);
+  save("membres");render();
+}
+function patronSetMemberComp(mid,cg,on){
+  if(!userCanManageTraining(cg))return;
+  const m=S.membres.find(x=>Number(x.id)===Number(mid));if(!m)return;
+  const cur=memberCompGroups(m);
+  if(on){
+    if(cur.includes(cg))return;
+    const next=COMP_MAX_PER_MEMBER===1?[cg]:[...cur,cg].slice(-COMP_MAX_PER_MEMBER);
+    if(!confirm(`Afegir ${m.name} al grup de competició ${compGroup(cg).name}?`))return;
+    applyMemberCompGroups(m,next);
+  }else{
+    if(!confirm(`Treure ${m.name} del grup de competició ${compGroup(cg).name}?`))return;
+    if(memberCompCoach(m).includes(cg)){const c=memberCompCoach(m).filter(x=>x!==cg);if(c.length)m.compCoach=c;else delete m.compCoach;}
+    applyMemberCompGroups(m,cur.filter(x=>x!==cg));
+  }
+}
+function patronAddMemberCompFromForm(cg){
+  const mid=document.getElementById("cg-add-"+cg)?.value;
+  if(!mid)return alert("Tria un soci.");
+  patronSetMemberComp(mid,cg,true);
+}
+function toggleCompCoach(mid,cg){
+  if(!(S.role==="patron"||memberIsWebmaster(currentMember())))return;
+  const m=S.membres.find(x=>Number(x.id)===Number(mid));if(!m)return;
+  const c=memberCompCoach(m),on=c.includes(cg);
+  if(!confirm(on?`Treure ${m.name} com a entrenador del grup ${compGroup(cg).name}?`:`Fer ${m.name} entrenador del grup ${compGroup(cg).name}? Podrà crear i esborrar entrenaments d'aquest grup.`))return;
+  const next=on?c.filter(x=>x!==cg):[...c,cg];
+  if(next.length)m.compCoach=next;else delete m.compCoach;
+  save("membres");render();
+}
+function addTraining(){
+  if(!canWriteNow())return;
+  const v=id=>document.getElementById(id)?.value||"";
+  const cg=v("t-cg");
+  if(!userCanManageTraining(cg))return alert("Tria el grup.");
+  const date=v("t-date"),time=normalizeTimeStr(v("t-time"));
+  if(!date||!time)return alert("Posa la data i l'hora.");
+  const place=cleanTitle(v("t-place"),80),note=cleanTitle(v("t-note"),200);
+  const capacity=Math.max(0,parseInt(v("t-cap"))||0);
+  const weeks=Math.min(12,Math.max(1,parseInt(v("t-weeks"))||1));
+  const base=new Date(date+"T12:00:00");
+  const by=S.role==="patron"?"Patró":(S.userName||"");
+  const nous=[];
+  for(let i=0;i<weeks;i++){
+    const d=new Date(base);d.setDate(d.getDate()+7*i);
+    nous.push({id:"tr-"+Date.now()+"-"+i+"-"+Math.random().toString(36).slice(2,6),cg,date:isoDate(d),time,place,note,capacity,going:[],notGoing:[],by,at:nowIso()});
+  }
+  S.trainings=[...safeArr(S.trainings),...nous];
+  save("trainings");
+  go({showTrainingForm:false});
+  showToast("ok",weeks>1?`${weeks} entrenaments creats.`:"Entrenament creat.");
+}
+function delTraining(id){
+  const t=S.trainings.find(x=>String(x.id)===String(id));if(!t||!userCanManageTraining(t.cg))return;
+  const n=safeArr(t.going).length;
+  if(!confirm(n?`Esborrar aquest entrenament? Hi ha ${n} persones apuntades.`:"Esborrar aquest entrenament?"))return;
+  S.trainings=S.trainings.filter(x=>String(x.id)!==String(id));
+  save("trainings");render();
+}
+function renderTrainingCard(t,{compact=false}={}){
+  const st=trainingState(t),going=safeArr(t.going),not=safeArr(t.notGoing),cap=Number(t.capacity||0);
+  const past=isPastTraining(t),full=cap&&going.length>=cap;
+  const manage=userCanManageTraining(t.cg);
+  const canAnswer=!!S.memberId&&userCompGroups().includes(t.cg)&&!past;
+  const d=new Date(t.date+"T12:00:00");
+  const when=isNaN(d)?esc(t.date):`${d.toLocaleDateString(LOCALE,{weekday:"long"})} ${d.getDate()}/${d.getMonth()+1}`;
+  const names=arr=>arr.map(e=>`<span data-noi18n>${esc(e.name)}</span>`).join(", ");
+  const btn=(state,txt,col,bg)=>`<button onclick="setTrainingAttend('${esc(t.id)}','${st===state?"":state}')" ${state==="going"&&full&&st!=="going"?"disabled":""} style="flex:1;padding:9px;border-radius:8px;border:1.5px solid ${st===state?col:BORDER};background:${st===state?bg:"#fff"};color:${st===state?col:MUTED};font-size:17px;font-weight:700;cursor:pointer">${txt}</button>`;
+  return `<div style="background:#fff;border-radius:12px;margin:8px 14px 0;padding:12px 14px;border:.5px solid ${BORDER};border-left:4px solid ${DARK}${past?";opacity:.75":""}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+      <div style="min-width:0">
+        <div style="font-size:15px;font-weight:700;color:${DARK};text-transform:uppercase;letter-spacing:.04em">${esc(compName(t.cg))}</div>
+        <div style="font-size:19px;font-weight:700;color:#1a1a18;margin-top:2px">${when} · ${esc(t.time||"")}</div>
+        ${t.place?`<div style="font-size:16px;color:${MUTED};margin-top:2px">📍 <span data-noi18n>${esc(t.place)}</span></div>`:""}
+        ${t.note?`<div style="font-size:16px;color:#1a1a18;margin-top:4px;line-height:1.35" data-noi18n>${esc(t.note)}</div>`:""}
+      </div>
+      ${manage&&!compact?`<button onclick="delTraining('${esc(t.id)}')" title="Esborrar" style="background:none;border:none;color:${RED};font-size:24px;cursor:pointer;padding:0 2px;line-height:1">×</button>`:""}
+    </div>
+    <div style="font-size:16px;color:${GREEN};font-weight:700;margin-top:8px">✅ ${going.length}${cap?`/${cap}`:""} hi van${full?` · <span style="color:${RED}">Ple</span>`:""}</div>
+    ${going.length&&!compact?`<div style="font-size:15px;color:#1a1a18;line-height:1.4;margin-top:2px">${names(going)}</div>`:""}
+    ${not.length&&!compact&&(manage||canAnswer)?`<div style="font-size:15px;color:${MUTED};line-height:1.4;margin-top:4px">❌ No poden: ${names(not)}</div>`:""}
+    ${canAnswer?`<div style="display:flex;gap:8px;margin-top:10px">${btn("going","✅ Hi vaig",GREEN,"#e6f4ee")}${btn("not","❌ No puc",RED,"#fff0f0")}</div>`:""}
+  </div>`;
+}
+function renderMyCompGroupPicker(){
+  if(!S.memberId)return "";
+  const mine=userCompGroups();
+  const chips=COMP_GROUPS.map(g=>{const on=mine.includes(g.id);return `<button onclick="setMyCompGroup('${g.id}')" style="flex:1;padding:10px 4px;border-radius:9px;border:1.5px solid ${on?DARK:BORDER};background:${on?"#eef0fa":"#fff"};color:${on?DARK:MUTED};font-size:17px;font-weight:${on?800:600};cursor:pointer">${g.ico} ${g.name}${on?" ✓":""}</button>`;}).join("");
+  const help=mine.length?`Ets al grup ${mine.map(id=>compGroup(id).name).join(" + ")}. Toca'l per sortir-ne${COMP_MAX_PER_MEMBER===1?" o tria'n un altre per canviar":""}.`:"Tria el teu grup per veure'n els entrenaments i apuntar-t'hi.";
+  return cc(`${lbl("🏆 El teu grup de competició")}<div style="display:flex;gap:6px">${chips}</div><div style="font-size:15px;color:${MUTED};margin-top:8px;line-height:1.35">${help}</div>`);
+}
+function renderTrainingForm(){
+  const groups=userManagedCompGroups();if(!groups.length)return "";
+  if(!S.showTrainingForm)return `<div style="margin:12px 14px 0"><button onclick="go({showTrainingForm:true})" style="width:100%;padding:11px;background:${DARK};border:none;border-radius:10px;color:#fff;font-weight:600;font-size:18px;cursor:pointer">+ Nou entrenament</button></div>`;
+  const st=`width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px`;
+  const half=`flex:1;min-width:0;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box`;
+  const sm=`font-size:15px;color:${MUTED};margin-bottom:4px;font-weight:600`;
+  return cc(`${lbl("Nou entrenament")}<select id="t-cg" style="${st}">${groups.map(id=>`<option value="${id}">${esc(compName(id))}</option>`).join("")}</select>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><input id="t-date" type="date" value="${td()}" style="${half}"><input id="t-time" type="time" value="18:00" style="${half}"></div>
+    <input id="t-place" placeholder="Lloc (opcional)" style="${st}">
+    <input id="t-note" placeholder="Nota (opcional), ex. Portar roba de recanvi" style="${st}">
+    <div style="display:flex;gap:8px;margin-bottom:12px"><div style="flex:1;min-width:0"><div style="${sm}">Places (0 = sense límit)</div><input id="t-cap" type="number" min="0" value="0" style="${half};width:100%"></div><div style="flex:1;min-width:0"><div style="${sm}">Repetir setmanes</div><select id="t-weeks" style="${half};width:100%">${[1,2,3,4,6,8,10,12].map(n=>`<option value="${n}">${n===1?"Només aquest dia":n+" setmanes"}</option>`).join("")}</select></div></div>
+    <div style="display:flex;gap:8px"><button onclick="addTraining()" style="flex:1;padding:10px;background:${DARK};border:none;border-radius:8px;color:#fff;font-weight:700;font-size:18px;cursor:pointer">Crear</button><button onclick="go({showTrainingForm:false})" style="padding:10px 14px;background:transparent;border:.5px solid ${BORDER};border-radius:8px;color:${MUTED};font-size:18px;cursor:pointer">Cancel·lar</button></div>`);
+}
+function renderCompGroupsAdmin(){
+  const groups=userManagedCompGroups();if(!groups.length)return "";
+  const isBoss=S.role==="patron"||memberIsWebmaster(currentMember());
+  const active=S.membres.filter(m=>!m.pending).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ca"));
+  const st=`flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:16px;background:${BG};outline:none`;
+  const blocks=groups.map(cg=>{
+    const ms=active.filter(m=>memberCompGroups(m).includes(cg));
+    const open=!!S.compGroupOpen?.[cg];
+    const head=`<button onclick="go({compGroupOpen:{...(S.compGroupOpen||{}),'${cg}':${!open}}})" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:9px 0;background:none;border:none;border-bottom:.5px solid #f0ede6;cursor:pointer;font-size:17px;font-weight:700;color:#1a1a18"><span>${esc(compName(cg))}</span><span style="color:${MUTED};font-weight:600">${ms.length} ${open?"▴":"▾"}</span></button>`;
+    if(!open)return head;
+    const rows=ms.length?ms.map(m=>{const coach=memberCompCoach(m).includes(cg);return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:.5px solid #f5f3ee"><div style="font-size:16px;color:#1a1a18;line-height:1.3;min-width:0"><strong data-noi18n>${esc(m.name)}</strong>${coach?` <span style="font-size:13px;color:${DARK};background:#eef0fa;padding:1px 6px;border-radius:10px;font-weight:700">🎽 Entrenador</span>`:""}<br><span style="font-size:14px;color:${MUTED}">${esc(memberGroupsLabel(m))}</span></div><div style="display:flex;gap:4px;flex-shrink:0">${isBoss?`<button onclick="toggleCompCoach(${m.id},'${cg}')" title="Entrenador" style="padding:5px 8px;background:${coach?"#eef0fa":"transparent"};border:.5px solid ${coach?DARK:BORDER};border-radius:7px;color:${coach?DARK:MUTED};font-size:14px;cursor:pointer">🎽</button>`:""}<button onclick="patronSetMemberComp(${m.id},'${cg}',false)" style="padding:5px 8px;background:transparent;border:.5px solid ${RED};border-radius:7px;color:${RED};font-size:14px;cursor:pointer">Treure</button></div></div>`;}).join(""):`<div style="font-size:15px;color:${MUTED};font-style:italic;padding:6px 0">Encara no hi ha ningú.</div>`;
+    const add=`<div style="display:flex;gap:6px;margin:8px 0 6px"><select id="cg-add-${cg}" style="${st}"><option value="">Afegir soci…</option>${active.filter(m=>!memberCompGroups(m).includes(cg)).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select><button onclick="patronAddMemberCompFromForm('${cg}')" style="padding:8px 12px;background:${GREEN};border:none;border-radius:8px;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Afegir</button></div>`;
+    return head+rows+add;
+  }).join("");
+  return cc(`${lbl("Grups de competició")}<div style="font-size:15px;color:${MUTED};line-height:1.4;margin-bottom:4px">Els socis s'apunten sols al seu grup. Aquí pots veure qui hi ha${isBoss?", afegir-ne o treure'n i marcar els entrenadors (🎽), que podran crear entrenaments del seu grup":" i afegir-ne o treure'n"}.</div>${blocks}`);
+}
+function renderCompeticio(){
+  const all=safeArr(S.trainings).filter(canSeeTraining).sort(sortTrainings);
+  const next=all.filter(t=>!isPastTraining(t));
+  const past=all.filter(t=>isPastTraining(t)).sort((a,b)=>sortTrainings(b,a));
+  const mine=userCompGroups(),managed=userManagedCompGroups();
+  let list;
+  if(!mine.length&&!managed.length)list="";
+  else list=`<div style="margin:14px 14px 4px">${lbl("Propers entrenaments")}</div>`+(next.length?next.map(t=>renderTrainingCard(t)).join(""):cc(`<div style="font-size:17px;color:${MUTED};text-align:center;padding:1rem 0">Cap entrenament programat</div>`));
+  const histBtn=past.length?`<div style="margin:12px 14px 0"><button onclick="go({showTrainingHistory:${!S.showTrainingHistory}})" style="width:100%;padding:10px;background:${S.showTrainingHistory?"#fff":"#f5f3ee"};border:.5px solid ${BORDER};border-radius:10px;color:${DARK};font-weight:600;font-size:17px;cursor:pointer">${S.showTrainingHistory?"Amagar entrenaments passats":"Veure entrenaments passats"} · ${past.length}</button></div>`+(S.showTrainingHistory?past.slice(0,15).map(t=>renderTrainingCard(t)).join(""):""):"";
+  return renderMyCompGroupPicker()+renderTrainingForm()+list+histBtn+renderCompGroupsAdmin();
+}
+function renderHomeTrainings(){
+  const mine=userCompGroups();if(!mine.length)return "";
+  const next=safeArr(S.trainings).filter(t=>mine.includes(t.cg)&&!isPastTraining(t)).sort(sortTrainings).slice(0,2);
+  if(!next.length)return "";
+  return `<div style="margin:14px 14px 0">${lbl("🏆 Propers entrenaments")}</div>`+next.map(t=>renderTrainingCard(t,{compact:true})).join("")+`<div style="margin:8px 14px 0;display:flex;justify-content:flex-end"><button onclick="go({screen:'entrena',section:'competicio'})" style="border:none;background:${BG};border-radius:8px;color:${DARK};font-size:15px;font-weight:800;padding:6px 9px;cursor:pointer">Veure entrenaments</button></div>`;
 }
 
 function renderEntrena(){
@@ -2588,7 +2872,7 @@ function renderEntrena(){
     const canAdd=S.role==="patron"||(S.role==="cap"&&S.userSections.includes("competicio"));
     const form=S.showForm&&canAdd?cc(`${lbl("Nova sessió")}<input id="f-type" placeholder="Tipus *" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px"><input id="f-date" type="date" value="${td()}" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px"><div style="display:flex;gap:8px;margin-bottom:12px"><input id="f-dur" type="number" placeholder="Minuts" style="flex:1;min-width:0;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none"><input id="f-km" type="number" placeholder="km" step=".1" style="flex:1;min-width:0;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none"></div><div style="display:flex;gap:8px"><button onclick="addSess()" style="flex:1;padding:10px;background:${DARK};border:none;border-radius:8px;color:#fff;font-weight:600;font-size:18px;cursor:pointer">Desar</button><button onclick="go({showForm:false})" style="padding:10px 14px;background:transparent;border:.5px solid ${BORDER};border-radius:8px;color:${MUTED};font-size:18px;cursor:pointer">Cancel·lar</button></div>`):"";
     const list=sess.map((s,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:${i<sess.length-1?`.5px solid #f0ede6`:"none"}"><div style="width:8px;height:8px;border-radius:50%;background:${DARK};flex-shrink:0"></div><div style="flex:1"><div style="font-size:17px;font-weight:500;color:#1a1a18">${s.type}</div><div style="font-size:15px;color:${MUTED}">${s.date}${s.duration?` · ${s.duration} min`:""}${s.note?` · ${s.note}`:""}</div></div>${s.km>0?`<div style="font-size:17px;font-weight:600;color:${DARK};margin-right:4px">${s.km} km</div>`:""}${S.role==="patron"?`<button onclick="delSess(${s.id})" style="background:none;border:none;color:${RED};font-size:24px;cursor:pointer;padding:0 4px;line-height:1">×</button>`:""}</div>`).join("");
-    return strow([[Math.round(km)+" km","totals"],[sess.length,"sessions"],[`${h}h${m2>0?" "+m2+"m":""}`,"hores"]])+form+cc(`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">${lbl("Historial")}${canAdd&&!S.showForm?`<button onclick="go({showForm:true})" style="background:${DARK};border:none;border-radius:8px;color:#fff;padding:5px 12px;font-size:16px;cursor:pointer;font-weight:600">+ Afegir</button>`:""}</div>${sess.length===0?`<div style="font-size:17px;color:${MUTED};text-align:center;padding:1rem 0">Cap sessió</div>`:list}`)+`<div style="height:14px"></div>`;
+    return renderCompeticio()+`<div style="margin:18px 14px 0">${lbl("Registre de km")}</div>`+strow([[Math.round(km)+" km","totals"],[sess.length,"sessions"],[`${h}h${m2>0?" "+m2+"m":""}`,"hores"]])+form+cc(`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">${lbl("Historial")}${canAdd&&!S.showForm?`<button onclick="go({showForm:true})" style="background:${DARK};border:none;border-radius:8px;color:#fff;padding:5px 12px;font-size:16px;cursor:pointer;font-weight:600">+ Afegir</button>`:""}</div>${sess.length===0?`<div style="font-size:17px;color:${MUTED};text-align:center;padding:1rem 0">Cap sessió</div>`:list}`)+`<div style="height:14px"></div>`;
   }
   // Social — els caps NO poden crear sortides; les passades van a Històric
   const canCreate=S.role==="patron";
@@ -2858,7 +3142,7 @@ function renderApprovalsAdmin(){
     .sort((a,b)=>String(b.t).localeCompare(String(a.t))||Number(b.m.id)-Number(a.m.id)).slice(0,25);
   const line=r=>{const m=r.m,st=r.st;const req=Number(m.id)>1e12&&r.kind!=="added"?`<br><span style="font-size:15px;color:${MUTED}">Sol·licitud: ${esc(fmtStampDate(Number(m.id)))}</span>`:"";
     const who=st?`<br><span style="font-size:15px;color:${r.kind==="approved"?GREEN:DARK}">${r.kind==="approved"?"✓ Aprovat":"+ Alta directa"}: ${esc(fmtStampDate(st.at))} · ${esc(st.role||"?")}</span><br><span style="font-size:14px;color:${MUTED}">📱 ${esc(st.device||"?")}${st.deviceMember?` · últim soci en aquest mòbil: <span data-noi18n>${esc(st.deviceMember)}</span>`:""}</span>`:`<br><span style="font-size:15px;color:${MUTED};font-style:italic">Sense registre (aprovat abans del 22/12/2026)</span>`;
-    return `<div style="padding:8px 0;border-bottom:.5px solid #f0ede6;font-size:17px;color:#1a1a18;line-height:1.35"><strong data-noi18n>${esc(m.name)}</strong> <span style="font-size:15px;color:${MUTED}">· ${esc(gname(m.groupId).split(" · ")[0])}</span>${req}${who}</div>`;};
+    return `<div style="padding:8px 0;border-bottom:.5px solid #f0ede6;font-size:17px;color:#1a1a18;line-height:1.35"><strong data-noi18n>${esc(m.name)}</strong> <span style="font-size:15px;color:${MUTED}">· ${esc(memberAllGroupsLabel(m))}</span>${req}${who}</div>`;};
   return cc(`${lbl("Altes de socis")}<div style="font-size:16px;color:${MUTED};line-height:1.45;margin-bottom:6px">Qui ha aprovat cada soci i quan. La clau del patró és compartida: es guarda el mòbil i l'últim soci que hi ha entrat, com a pista.</div>${rows.map(line).join("")}`);
 }
 function renderSecondGroupAdmin(){
@@ -2918,6 +3202,8 @@ function renderMembres(){
   const pending=S.membres.filter(m=>m.pending);
   const active=S.membres.filter(m=>!m.pending);
   const byG=S.groups.map(g=>({g,ms:active.filter(m=>m.groupId===g.id)})).filter(x=>x.ms.length>0);
+  const noSocial=active.filter(m=>!S.groups.some(g=>g.id===m.groupId));
+  if(noSocial.length)byG.push({g:{id:0,name:"🏆 Només competició"},ms:noSocial});
 
   // Secció de sol·licituds pendents
   const pendingSection=pending.length?`<div style="margin:12px 14px 0">
@@ -2929,7 +3215,7 @@ function renderMembres(){
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
         <div style="flex:1">
           <div style="font-size:18px;font-weight:600;color:#1a1a18;margin-bottom:4px">${esc(m.name)}</div>
-          <div style="font-size:15px;color:${MUTED};margin-bottom:8px">${esc(gname(m.groupId))}</div>
+          <div style="font-size:15px;color:${MUTED};margin-bottom:8px">${esc(memberAllGroupsLabel(m))}</div>
           <div style="display:flex;gap:4px">${secBadge(m.sections)}</div>
         </div>
       </div>
@@ -2940,7 +3226,7 @@ function renderMembres(){
     </div>`).join("")}
   </div>`:"";
 
-  const form=S.showMembreForm?cc(`${lbl("Nou soci")}<input id="m-nom" placeholder="Nom i cognom *" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px"><select id="m-grup" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;margin-bottom:10px">${S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select><div style="margin-bottom:12px"><div style="font-size:16px;color:${MUTED};margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Seccions</div><div style="display:flex;gap:8px"><button onclick="togSec('competicio')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.membreSections.includes('competicio')?DARK:BORDER};background:${S.membreSections.includes('competicio')?"#eef0fa":"transparent"};color:${S.membreSections.includes('competicio')?DARK:MUTED};font-size:17px;font-weight:600;cursor:pointer">🏆 Competició</button><button onclick="togSec('social')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.membreSections.includes('social')?GREEN:BORDER};background:${S.membreSections.includes('social')?"#e6f4ee":"transparent"};color:${S.membreSections.includes('social')?GREEN:MUTED};font-size:17px;font-weight:600;cursor:pointer">⚓ Social</button></div></div><div style="display:flex;gap:8px"><button onclick="addMembre()" style="flex:1;padding:10px;background:${RED};border:none;border-radius:8px;color:#fff;font-weight:700;font-size:18px;cursor:pointer">Afegir soci</button><button onclick="go({showMembreForm:false,membreSections:['social']})" style="padding:10px 14px;background:transparent;border:.5px solid ${BORDER};border-radius:8px;color:${MUTED};font-size:18px;cursor:pointer">Cancel·lar</button></div>`):"";
+  const form=S.showMembreForm?cc(`${lbl("Nou soci")}<input id="m-nom" placeholder="Nom i cognom *" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px"><select id="m-grup" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;margin-bottom:10px"><option value="">— Sense grup social —</option>${S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select><div style="margin-bottom:12px"><div style="font-size:16px;color:${MUTED};margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Seccions</div><div style="display:flex;gap:8px"><button onclick="togSec('competicio')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.membreSections.includes('competicio')?DARK:BORDER};background:${S.membreSections.includes('competicio')?"#eef0fa":"transparent"};color:${S.membreSections.includes('competicio')?DARK:MUTED};font-size:17px;font-weight:600;cursor:pointer">🏆 Competició</button><button onclick="togSec('social')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.membreSections.includes('social')?GREEN:BORDER};background:${S.membreSections.includes('social')?"#e6f4ee":"transparent"};color:${S.membreSections.includes('social')?GREEN:MUTED};font-size:17px;font-weight:600;cursor:pointer">⚓ Social</button></div>${S.membreSections.includes('competicio')?`<div style="display:flex;gap:6px;margin-top:8px">${COMP_GROUPS.map(g=>{const on=safeArr(S.membreComp).includes(g.id);return `<button onclick="go({membreComp:${on?`safeArr(S.membreComp).filter(x=>x!=='${g.id}')`:`[...safeArr(S.membreComp),'${g.id}']`}})" style="flex:1;padding:8px 4px;border-radius:8px;border:1.5px solid ${on?DARK:BORDER};background:${on?"#eef0fa":"transparent"};color:${on?DARK:MUTED};font-size:15px;font-weight:${on?700:500};cursor:pointer">${g.ico} ${g.name}</button>`;}).join("")}</div>`:""}</div><div style="display:flex;gap:8px"><button onclick="addMembre()" style="flex:1;padding:10px;background:${RED};border:none;border-radius:8px;color:#fff;font-weight:700;font-size:18px;cursor:pointer">Afegir soci</button><button onclick="go({showMembreForm:false,membreSections:['social']})" style="padding:10px 14px;background:transparent;border:.5px solid ${BORDER};border-radius:8px;color:${MUTED};font-size:18px;cursor:pointer">Cancel·lar</button></div>`):"";
 
   const sum=`<div style="display:flex;gap:8px;margin:10px 14px 0">
     <div style="flex:1;background:#fff;border-radius:12px;padding:10px;border:.5px solid ${BORDER};text-align:center"><div style="font-size:26px;font-weight:700;color:${DARK}">${active.length}</div><div style="font-size:14px;color:${MUTED};margin-top:1px">Socis actius</div></div>
@@ -2959,7 +3245,7 @@ function renderMembres(){
       <div style="display:flex;align-items:center;justify-content:space-between">
         <div style="flex:1">
           <div style="font-size:18px;font-weight:600;color:#1a1a18;margin-bottom:5px">
-            ${esc(m.name)}${m.isCap?` <span style="font-size:14px;color:${DARK};background:#eef0fa;padding:1px 6px;border-radius:10px;font-weight:600">🧭 Cap</span>`:""}${memberIsGeneralCap(m)?` <span style="font-size:14px;color:${GREEN};background:#e6f4ee;padding:1px 6px;border-radius:10px;font-weight:600">🌊 Cap generals</span>`:""}${memberGroupIds(m).length>1?` <span style="font-size:14px;color:#b07a10;background:#fff8ee;padding:1px 6px;border-radius:10px;font-weight:600">👥 + ${esc(gname(m.groupId2).split(" · ")[0])}</span>`:""}
+            ${esc(m.name)}${m.isCap?` <span style="font-size:14px;color:${DARK};background:#eef0fa;padding:1px 6px;border-radius:10px;font-weight:600">🧭 Cap</span>`:""}${memberIsGeneralCap(m)?` <span style="font-size:14px;color:${GREEN};background:#e6f4ee;padding:1px 6px;border-radius:10px;font-weight:600">🌊 Cap generals</span>`:""}${memberGroupIds(m).length>1?` <span style="font-size:14px;color:#b07a10;background:#fff8ee;padding:1px 6px;border-radius:10px;font-weight:600">👥 + ${esc(gname(m.groupId2).split(" · ")[0])}</span>`:""}${memberCompGroups(m).map(cg=>` <span style="font-size:14px;color:${DARK};background:#eef0fa;padding:1px 6px;border-radius:10px;font-weight:600">${esc(compName(cg))}${memberCompCoach(m).includes(cg)?" 🎽":""}</span>`).join("")}
           </div>
           <div style="display:flex;gap:4px;align-items:center">
             ${secBadge(m.sections)}
@@ -2971,7 +3257,9 @@ function renderMembres(){
       ${S.editMemberId===m.id?`<div style="margin-top:10px;padding-top:10px;border-top:.5px solid #f5f3ee;background:#fbfaf7;border-radius:10px;padding:10px">
         <div style="font-size:15px;font-weight:700;color:${DARK};text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">✏️ Editar membre</div>
         <input id="edit-nom-${m.id}" value="${esc(m.name)}" placeholder="Nom i cognom" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;box-sizing:border-box;margin-bottom:8px">
+        <div style="font-size:15px;color:${MUTED};margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Grup social</div>
         <select id="edit-grup-${m.id}" style="width:100%;padding:9px 10px;border-radius:8px;border:.5px solid ${BORDER};font-size:17px;background:${BG};outline:none;margin-bottom:10px">
+          <option value="" ${S.groups.some(g=>g.id===m.groupId)?"":"selected"}>— Sense grup social —</option>
           ${S.groups.map(g=>`<option value="${g.id}" ${g.id===m.groupId?"selected":""}>${esc(g.name)}</option>`).join("")}
         </select>
         <div style="font-size:15px;color:${MUTED};margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Segon grup (opcional)</div>
@@ -2985,7 +3273,7 @@ function renderMembres(){
             <button onclick="togEditSec('competicio')" style="flex:1;padding:9px;border-radius:8px;border:1.5px solid ${S.editMemberSections.includes('competicio')?DARK:BORDER};background:${S.editMemberSections.includes('competicio')?"#eef0fa":"transparent"};color:${S.editMemberSections.includes('competicio')?DARK:MUTED};font-size:16px;font-weight:600;cursor:pointer">🏆 Competició</button>
             <button onclick="togEditSec('social')" style="flex:1;padding:9px;border-radius:8px;border:1.5px solid ${S.editMemberSections.includes('social')?GREEN:BORDER};background:${S.editMemberSections.includes('social')?"#e6f4ee":"transparent"};color:${S.editMemberSections.includes('social')?GREEN:MUTED};font-size:16px;font-weight:600;cursor:pointer">⚓ Social</button>
           </div>
-          ${S.editMemberSections.includes('competicio')?`<div style="font-size:14px;color:${MUTED};margin-top:6px;line-height:1.35">La secció Competició també activa Social automàticament.</div>`:""}
+          ${S.editMemberSections.includes('competicio')?`<div style="font-size:15px;color:${MUTED};margin:10px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Grups de competició</div><div style="display:flex;gap:6px">${COMP_GROUPS.map(g=>{const on=safeArr(S.editMemberComp).includes(g.id);return `<button onclick="togEditComp('${g.id}')" style="flex:1;padding:8px 4px;border-radius:8px;border:1.5px solid ${on?DARK:BORDER};background:${on?"#eef0fa":"transparent"};color:${on?DARK:MUTED};font-size:15px;font-weight:${on?700:500};cursor:pointer">${g.ico} ${g.name}</button>`;}).join("")}</div>`:""}
           ${m.isCap?`<div style="font-size:14px;color:${DARK};margin-top:6px;line-height:1.35">Si canvies el grup, continuarà sent cap del grup nou.</div>`:""}
         </div>
         <div style="display:flex;gap:8px">
@@ -2994,7 +3282,7 @@ function renderMembres(){
         </div>
       </div>`:`<div style="display:flex;gap:6px;margin-top:10px;padding-top:8px;border-top:.5px solid #f5f3ee;flex-wrap:wrap">
         <button onclick="startEditMembre(${m.id})" style="flex:1;min-width:88px;padding:5px 8px;background:transparent;border:.5px solid ${BORDER};border-radius:6px;color:${DARK};font-size:15px;cursor:pointer;font-weight:600">✏️ Editar</button>
-        <button onclick="toggleIsCap(${m.id})" style="flex:1;min-width:110px;padding:5px 8px;background:${m.isCap?"#eef0fa":"transparent"};border:.5px solid ${m.isCap?DARK:BORDER};border-radius:6px;color:${m.isCap?DARK:MUTED};font-size:15px;cursor:pointer;font-weight:${m.isCap?700:400}">🧭 ${m.isCap?"És cap de grup":"Fer cap de grup"}</button>
+        ${S.groups.some(g=>g.id===m.groupId)?`<button onclick="toggleIsCap(${m.id})" style="flex:1;min-width:110px;padding:5px 8px;background:${m.isCap?"#eef0fa":"transparent"};border:.5px solid ${m.isCap?DARK:BORDER};border-radius:6px;color:${m.isCap?DARK:MUTED};font-size:15px;cursor:pointer;font-weight:${m.isCap?700:400}">🧭 ${m.isCap?"És cap de grup":"Fer cap de grup"}</button>`:""}
         <button onclick="toggleIsGeneralCap(${m.id})" style="flex:1;min-width:118px;padding:5px 8px;background:${memberIsGeneralCap(m)?"#e6f4ee":"transparent"};border:.5px solid ${memberIsGeneralCap(m)?GREEN:BORDER};border-radius:6px;color:${memberIsGeneralCap(m)?GREEN:MUTED};font-size:15px;cursor:pointer;font-weight:${memberIsGeneralCap(m)?700:400}">🌊 ${memberIsGeneralCap(m)?"Cap generals":"Fer cap generals"}</button>
         <button onclick="resetMemberPin(${m.id})" style="flex:1;min-width:96px;padding:5px 8px;background:transparent;border:.5px solid ${BORDER};border-radius:6px;color:${m.pin?MUTED:RED};font-size:15px;cursor:pointer">${m.pin?"🔑 Reset clau":"⚠️ Sense clau"}</button>
       </div>`}
@@ -3141,11 +3429,12 @@ function render(){
 
 // ── Accions generals ────────────────────────────────────────────────────────────
 function togSec(sec){const s=S.membreSections.includes(sec)?S.membreSections.filter(x=>x!==sec):[...S.membreSections,sec];go({membreSections:normalizeSections(s)});}
-function addMembre(){if(S.role!=="patron")return;const n=cleanName(document.getElementById("m-nom")?.value||"");if(!n||!S.membreSections.length)return;const gid=parseInt(document.getElementById("m-grup")?.value)||S.groups[0]?.id;const sections=normalizeSections(S.membreSections);const nou={id:Date.now(),name:n,groupId:gid,sections,pin:null,isCap:false,pending:false,added:approvalStamp()};S.membres.push(nou);save("membres");go({showMembreForm:false,membreSections:["social"],editMemberId:null,editMemberSections:["social"],showMemberAdded:true,memberAdded:{name:n,groupName:gname(gid),sections}});}
-function startEditMembre(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id&&!x.pending);if(!m)return;go({editMemberId:id,editMemberSections:normalizeSections(m.sections),showMembreForm:false});}
+function addMembre(){if(S.role!=="patron")return;const n=cleanName(document.getElementById("m-nom")?.value||"");if(!n||!S.membreSections.length)return;const gid=parseInt(document.getElementById("m-grup")?.value)||null;const sections=normalizeSections(S.membreSections);const comp=sections.includes("competicio")?safeArr(S.membreComp).filter(x=>compGroup(x)):[];if(sections.includes("social")&&!gid)return alert("Tria el grup social, o treu la secció Social.");if(sections.includes("competicio")&&!comp.length)return alert("Tria almenys un grup de competició.");const nou={id:Date.now(),name:n,groupId:gid,sections,pin:null,isCap:false,pending:false,added:approvalStamp()};if(comp.length)nou.compGroups=comp;S.membres.push(nou);save("membres");go({showMembreForm:false,membreSections:["social"],editMemberId:null,editMemberSections:["social"],showMemberAdded:true,membreComp:[],memberAdded:{name:n,groupName:memberAllGroupsLabel(nou),sections}});}
+function startEditMembre(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id&&!x.pending);if(!m)return;go({editMemberId:id,editMemberSections:normalizeSections(m.sections),editMemberComp:memberCompGroups(m),showMembreForm:false});}
+function togEditComp(id){const c=safeArr(S.editMemberComp);go({editMemberComp:c.includes(id)?c.filter(x=>x!==id):[...c,id]});}
 function cancelEditMembre(){go({editMemberId:null,editMemberSections:["social"]});}
 function togEditSec(sec){const s=S.editMemberSections.includes(sec)?S.editMemberSections.filter(x=>x!==sec):[...S.editMemberSections,sec];go({editMemberSections:normalizeSections(s)});}
-function saveEditMembre(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id&&!x.pending);if(!m)return;const nom=cleanName(document.getElementById("edit-nom-"+id)?.value||"");const gid=parseInt(document.getElementById("edit-grup-"+id)?.value)||m.groupId;const sections=normalizeSections(S.editMemberSections);if(!confirm(`Desar canvis per a "${nom||m.name}"?`))return;const gid2=parseInt(document.getElementById("edit-grup2-"+id)?.value)||null;if(nom)m.name=nom;m.groupId=gid;if(gid2&&gid2!==gid)m.groupId2=gid2;else delete m.groupId2;m.sections=sections;save("membres");go({editMemberId:null,editMemberSections:["social"]});}
+function saveEditMembre(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id&&!x.pending);if(!m)return;const nom=cleanName(document.getElementById("edit-nom-"+id)?.value||"");const gid=parseInt(document.getElementById("edit-grup-"+id)?.value)||null;const sections=normalizeSections(S.editMemberSections);const comp=sections.includes("competicio")?safeArr(S.editMemberComp).filter(x=>compGroup(x)):[];if(sections.includes("social")&&!gid)return alert("Tria el grup social, o treu la secció Social.");if(sections.includes("competicio")&&!comp.length)return alert("Tria almenys un grup de competició.");if(!confirm(`Desar canvis per a "${nom||m.name}"?`))return;if(comp.length)m.compGroups=comp;else delete m.compGroups;if(m.compCoach){const cc2=memberCompCoach(m).filter(x=>comp.includes(x));if(cc2.length)m.compCoach=cc2;else delete m.compCoach;}const gid2=parseInt(document.getElementById("edit-grup2-"+id)?.value)||null;if(nom)m.name=nom;m.groupId=gid;if(gid&&gid2&&gid2!==gid)m.groupId2=gid2;else delete m.groupId2;if(!gid)m.isCap=false;m.sections=sections;save("membres");go({editMemberId:null,editMemberSections:["social"]});}
 function delMembre(id){if(S.role!=="patron")return;if(!confirm("Eliminar el soci?"))return;S.membres=S.membres.filter(m=>m.id!==id);save("membres");render();}
 async function signup(oid,asHelm=false){
   if(!canWriteNow())return;
@@ -4451,7 +4740,14 @@ const PUSH_VAPID="BEpXgL9A9ZNpUQTLQ-FhnOlQ4hjA99IJff0WUYA4d6gx4gmnp-ckqZqObOclel
 const PUSH_FN=SUPA_URL+"/functions/v1/push";
 const PUSH_PREFS_PATRO=[["avisos","📢 Avisos publicats pels caps"],["sortides","❌ Sortides cancel·lades o canviades"],["tots","🔓 Sortides obertes a tothom"],["altes","🆕 Socis nous pendents d'aprovar"]];
 const PUSH_PREFS=[["avisos","📢 Avisos del club i del grup"],["meves","✅ Les meves sortides (plaça, cancel·lació, canvis)"],["grup","🚣 Sortides noves del meu grup"],["tots","🔓 Sortides d'altres grups obertes a tothom"]];
-const PUSH={state:"",prefs:{avisos:true,meves:true,grup:true,tots:true,sortides:true,altes:true},busy:false,err:""};
+const PUSH_PREF_ENTRENA=["entrena","🏆 Entrenaments de competició (nous o cancel·lats)"];
+// Preferències que veu cada soci: les de sortides només si és de Social; la d'entrenaments si és d'algun grup de competició.
+function pushPrefsFor(){
+  if(pushMember()==="patro")return PUSH_PREFS_PATRO;
+  const m=currentMember(),soc=!m||safeArr(m.sections).includes("social");
+  return [...(soc?PUSH_PREFS:PUSH_PREFS.filter(([k])=>k==="avisos")),...(memberCompGroups(m).length?[PUSH_PREF_ENTRENA]:[])];
+}
+const PUSH={state:"",prefs:{avisos:true,meves:true,grup:true,tots:true,sortides:true,altes:true,entrena:true},busy:false,err:""};
 try{Object.assign(PUSH.prefs,JSON.parse(localStorage.getItem("ldm:pushPrefs")||"{}"));}catch(e){}
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const pushIsIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -4553,7 +4849,7 @@ function renderPushPanel(){
   if(!pushMember()||!PUSH.state)return "";
   const st=PUSH.state;
   if(st==="on"){
-    const checks=(pushMember()==="patro"?PUSH_PREFS_PATRO:PUSH_PREFS).map(([k,t])=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:16px;color:#1a1a18;cursor:pointer"><input type="checkbox" ${PUSH.prefs[k]!==false?"checked":""} onchange="pushSetPref('${k}',this.checked)" style="width:20px;height:20px;flex-shrink:0"><span>${t}</span></label>`).join("");
+    const checks=pushPrefsFor().map(([k,t])=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:16px;color:#1a1a18;cursor:pointer"><input type="checkbox" ${PUSH.prefs[k]!==false?"checked":""} onchange="pushSetPref('${k}',this.checked)" style="width:20px;height:20px;flex-shrink:0"><span>${t}</span></label>`).join("");
     return `<details style="background:#fff;border-radius:14px;margin:10px 14px 0;border:.5px solid ${BORDER}"><summary style="list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700;color:${GREEN}">🔔 Notificacions activades en aquest mòbil</span><span style="font-size:22px;color:${MUTED}">▾</span></summary><div style="padding:0 14px 12px">${checks}<button onclick="pushDisable()" style="width:100%;margin-top:8px;padding:9px;background:#fff;border:.5px solid ${BORDER};border-radius:9px;color:${RED};font-size:16px;cursor:pointer">Desactivar en aquest mòbil</button></div></details>`;
   }
   let body;

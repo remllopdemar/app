@@ -4442,6 +4442,7 @@ async function pushRefreshState(){
   else if(Notification.permission==="denied")st="denied";
   else{
     const reg=await pushReg().catch(()=>null);
+    if(reg)reg.update().catch(()=>{}); // agafa la versió nova del service worker si n'hi ha
     const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
     st=sub&&Notification.permission==="granted"&&String(localStorage.getItem("ldm:pushMid"))===String(pushMember())?"on":"off";
     // Un cop al dia confirmem que la subscripció continua desada (per si el mòbil l'ha renovat).

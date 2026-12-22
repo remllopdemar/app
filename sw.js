@@ -1,4 +1,4 @@
-// Llop de Mar · service worker només per a les notificacions push (no desa res a la memòria cau).
+// v2 · Llop de Mar · service worker només per a les notificacions push (no desa res a la memòria cau).
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -9,7 +9,7 @@ self.addEventListener("push", (e) => {
     body: d.body || "",
     tag: d.tag || undefined,
     icon: "./Assets/icon-192.png",
-    badge: "./Assets/favicon-48.png",
+    badge: "./Assets/badge-96.png", // Android: només usa la transparència (silueta blanca)
     data: { url: "./" },
   }));
 });

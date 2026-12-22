@@ -7,7 +7,10 @@
 //   · sortida cancel·lada o canviada d'hora/dia               → pref "meves"
 //   · sortides noves del teu grup (setmana nova)              → pref "grup"
 //   · sortides d'altres grups que s'obren a tothom            → pref "tots"
-// Subscripcions: files app_data "ldm:push:<memberId>" = [{endpoint,keys,lang,prefs,ts}].
+//   · patró ("ldm:push:patro"): avisos d'altres (avisos), sortides cancel·lades/canviades (sortides),
+//     obertures a tothom (tots) i socis nous pendents d'aprovar (altes)
+// Subscripcions: files app_data "ldm:push:<memberId|patro>" = [{endpoint,keys,lang,prefs,ts}].
+// Només s'envia a qui surti a push_config.audience ("all", o llista d'ids i/o "patro").
 //
 // POST {action:"check"}            → revisa i envia (l'app el crida després de desar; i un cron cada pocs minuts)
 // POST {action:"test",memberId}    → notificació de prova a aquest soci
@@ -111,27 +114,27 @@ function freeSpots(o: any) {
 type L = "ca" | "es" | "fr" | "en" | "it" | "pt";
 const LOC: Record<L, string> = { ca: "ca-ES", es: "es-ES", fr: "fr-FR", en: "en-GB", it: "it-IT", pt: "pt-PT" };
 const T: Record<L, Record<string, string>> = {
-  ca: { club: "📢 Nou avís del club", grp: "📢 Avís del {0}", promo: "✅ Tens plaça", promoB: "Has entrat a {0}", promoR: "Has entrat com a reserva a {0}",
+  ca: { pend: "🆕 Nova sol·licitud d'alta", club: "📢 Nou avís del club", grp: "📢 Avís del {0}", promo: "✅ Tens plaça", promoB: "Has entrat a {0}", promoR: "Has entrat com a reserva a {0}",
     back: "↩️ Tornes a la llista d'espera", backB: "S'ha tancat la segona barca a {0}", cancel: "❌ Sortida cancel·lada", cancelB: "S'ha cancel·lat {0}",
     mod: "✏️ Sortida canviada", modB: "{0} ara és {1}", week: "🚣 Ja et pots apuntar", all: "🔓 Obertes a tothom", free: "{0} places", free1: "1 plaça", full: "plena",
     test: "🔔 Notificacions activades", testB: "Rebràs els avisos del club en aquest mòbil." },
-  es: { club: "📢 Nuevo aviso del club", grp: "📢 Aviso del {0}", promo: "✅ Tienes plaza", promoB: "Has entrado en {0}", promoR: "Has entrado como reserva en {0}",
+  es: { pend: "🆕 Nueva solicitud de alta", club: "📢 Nuevo aviso del club", grp: "📢 Aviso del {0}", promo: "✅ Tienes plaza", promoB: "Has entrado en {0}", promoR: "Has entrado como reserva en {0}",
     back: "↩️ Vuelves a la lista de espera", backB: "Se ha cerrado la segunda barca en {0}", cancel: "❌ Salida cancelada", cancelB: "Se ha cancelado {0}",
     mod: "✏️ Salida cambiada", modB: "{0} ahora es {1}", week: "🚣 Ya te puedes apuntar", all: "🔓 Abiertas a todos", free: "{0} plazas", free1: "1 plaza", full: "llena",
     test: "🔔 Notificaciones activadas", testB: "Recibirás los avisos del club en este móvil." },
-  fr: { club: "📢 Nouvel avis du club", grp: "📢 Avis du {0}", promo: "✅ Vous avez une place", promoB: "Vous êtes inscrit à {0}", promoR: "Vous êtes réserve pour {0}",
+  fr: { pend: "🆕 Nouvelle demande d'inscription", club: "📢 Nouvel avis du club", grp: "📢 Avis du {0}", promo: "✅ Vous avez une place", promoB: "Vous êtes inscrit à {0}", promoR: "Vous êtes réserve pour {0}",
     back: "↩️ Retour en liste d'attente", backB: "Le deuxième bateau est fermé pour {0}", cancel: "❌ Sortie annulée", cancelB: "{0} est annulée",
     mod: "✏️ Sortie modifiée", modB: "{0} est maintenant {1}", week: "🚣 Inscriptions ouvertes", all: "🔓 Ouvertes à tous", free: "{0} places", free1: "1 place", full: "complète",
     test: "🔔 Notifications activées", testB: "Vous recevrez les avis du club sur ce téléphone." },
-  en: { club: "📢 New club notice", grp: "📢 Notice for {0}", promo: "✅ You've got a place", promoB: "You're now in {0}", promoR: "You're now reserve for {0}",
+  en: { pend: "🆕 New membership request", club: "📢 New club notice", grp: "📢 Notice for {0}", promo: "✅ You've got a place", promoB: "You're now in {0}", promoR: "You're now reserve for {0}",
     back: "↩️ Back on the waiting list", backB: "The second boat was closed for {0}", cancel: "❌ Outing cancelled", cancelB: "{0} has been cancelled",
     mod: "✏️ Outing changed", modB: "{0} is now {1}", week: "🚣 Sign-ups are open", all: "🔓 Open to everyone", free: "{0} places", free1: "1 place", full: "full",
     test: "🔔 Notifications on", testB: "You'll get club notices on this phone." },
-  it: { club: "📢 Nuovo avviso del club", grp: "📢 Avviso del {0}", promo: "✅ Hai un posto", promoB: "Sei entrato in {0}", promoR: "Sei entrato come riserva in {0}",
+  it: { pend: "🆕 Nuova richiesta di iscrizione", club: "📢 Nuovo avviso del club", grp: "📢 Avviso del {0}", promo: "✅ Hai un posto", promoB: "Sei entrato in {0}", promoR: "Sei entrato come riserva in {0}",
     back: "↩️ Torni in lista d'attesa", backB: "È stata chiusa la seconda barca in {0}", cancel: "❌ Uscita annullata", cancelB: "{0} è stata annullata",
     mod: "✏️ Uscita modificata", modB: "{0} ora è {1}", week: "🚣 Iscrizioni aperte", all: "🔓 Aperte a tutti", free: "{0} posti", free1: "1 posto", full: "piena",
     test: "🔔 Notifiche attivate", testB: "Riceverai gli avvisi del club su questo telefono." },
-  pt: { club: "📢 Novo aviso do clube", grp: "📢 Aviso do {0}", promo: "✅ Tens lugar", promoB: "Entraste em {0}", promoR: "Entraste como reserva em {0}",
+  pt: { pend: "🆕 Novo pedido de inscrição", club: "📢 Novo aviso do clube", grp: "📢 Aviso do {0}", promo: "✅ Tens lugar", promoB: "Entraste em {0}", promoR: "Entraste como reserva em {0}",
     back: "↩️ Voltas à lista de espera", backB: "Fechou o segundo barco em {0}", cancel: "❌ Saída cancelada", cancelB: "{0} foi cancelada",
     mod: "✏️ Saída alterada", modB: "{0} agora é {1}", week: "🚣 Já te podes inscrever", all: "🔓 Abertas a todos", free: "{0} lugares", free1: "1 lugar", full: "cheia",
     test: "🔔 Notificações ativadas", testB: "Vais receber os avisos do clube neste telemóvel." },
@@ -164,7 +167,8 @@ function entryMid(e: any, membres: any[]): number | null {
   return m ? Number(m.id) : null;
 }
 
-type Msg = { mid: number; pref: string; build: (l: L) => { title: string; body: string }; tag: string };
+// mid: id del soci o "patro" (el patró entra amb clau i no té fitxa de soci).
+type Msg = { mid: number | "patro"; pref: string; build: (l: L) => { title: string; body: string }; tag: string };
 
 // ── Revisió principal ───────────────────────────────────────────────────────
 async function check() {
@@ -173,7 +177,9 @@ async function check() {
   const get = (k: string) => rows.find((r) => r.key === k)?.value;
   const outings = arr(get("ldm:outings"));
   const avisos = arr(get("ldm:avisos"));
-  const membres = arr(get("ldm:membres")).filter((m: any) => !m.pending && m.id);
+  const allMembres = arr(get("ldm:membres"));
+  const membres = allMembres.filter((m: any) => !m.pending && m.id);
+  const pending = allMembres.filter((m: any) => m?.pending && m.id);
   const groups = arr(get("ldm:groups"));
   const rawState = get(STATE_KEY);
   const prev = arr(rawState)[0] || null;
@@ -186,7 +192,7 @@ async function check() {
     snap[o.id] = { d: o.date, t: o.time, g: Number(o.groupId || 0), gen: isGeneral(o), ttl: isGeneral(o) ? o.title : "",
       p: [...new Set(participants(o).map((e) => entryMid(e, membres)).filter(Boolean))] };
   }
-  const next: any = { v: 1, at: new Date(now).toISOString(), avisos: avisos.slice(0, 400).map((a: any) => a.id), outs: snap, grp: {}, all: {} };
+  const next: any = { v: 1, at: new Date(now).toISOString(), avisos: avisos.slice(0, 400).map((a: any) => a.id), outs: snap, grp: {}, all: {}, pend: pending.map((m: any) => m.id) };
   for (const o of upcoming) {
     if (!isGeneral(o)) next.grp[o.id] = 1;
     if (openToAll(o, now)) next.all[o.id] = 1;
@@ -252,11 +258,46 @@ async function check() {
       const others = newAll.filter((o: any) =>
         (isGeneral(o) || !gids.includes(Number(o.groupId))) && !snap[o.id].p.includes(mid));
       if (others.length) msgs.push({ mid, pref: "tots", tag: `a-${others[0].id}`,
-        build: (l) => ({ title: T[l].all, body: others.map((o: any) => {
-          const f = freeSpots(o);
-          return `${outLabel(ctx, o, l)} (${f === 0 ? T[l].full : f === 1 ? T[l].free1 : fmt(T[l].free, String(f))})`;
-        }).join(" · ") }) });
+        build: (l) => ({ title: T[l].all, body: allBody(others, l) }) });
     }
+
+    // 5) Patró: avisos d'altres, sortides cancel·lades o canviades, obertures a tothom i sol·licituds d'alta.
+    for (const a of avisos) {
+      if (!a?.id || seen.has(String(a.id))) continue;
+      if (now - (Date.parse(a.createdAt || "") || 0) > NEW_AVISO_MAX_AGE_MS || a.byRole === "patron") continue;
+      if (a.kind === "public") {
+        const gid = a.audience === "group" ? Number(a.groupId) : 0;
+        const body = plain(a.text) || "🖼️";
+        msgs.push({ mid: "patro", pref: "avisos", tag: `avis-${a.id}`,
+          build: (l) => ({ title: gid ? fmt(T[l].grp, gName(ctx, gid)) : T[l].club, body }) });
+      } else if (a.kind === "log" && a.type === "outing_deleted") {
+        const s = prev.outs?.[a.outingId];
+        if (!s || snap[a.outingId]) continue;
+        const o = { date: s.d, time: s.t, groupId: s.g, openAllGroups: s.gen, title: s.ttl };
+        msgs.push({ mid: "patro", pref: "sortides", tag: `c-${a.outingId}`,
+          build: (l) => ({ title: T[l].cancel, body: fmt(T[l].cancelB, outLabel(ctx, o, l)) }) });
+      }
+    }
+    for (const o of upcoming) {
+      const s = prev.outs?.[o.id];
+      if (!s || (s.d === o.date && s.t === o.time)) continue;
+      const before = { ...o, date: s.d, time: s.t };
+      msgs.push({ mid: "patro", pref: "sortides", tag: `m-${o.id}`,
+        build: (l) => ({ title: T[l].mod, body: fmt(T[l].modB, outLabel(ctx, before, l), whenStr(o, l)) }) });
+    }
+    if (newAll.length) msgs.push({ mid: "patro", pref: "tots", tag: `a-${newAll[0].id}`,
+      build: (l) => ({ title: T[l].all, body: allBody(newAll, l) }) });
+    const prevPend = new Set(arr(prev.pend).map(String));
+    const newPend = prev.pend ? pending.filter((m: any) => !prevPend.has(String(m.id))) : [];
+    if (newPend.length) msgs.push({ mid: "patro", pref: "altes", tag: `alta-${newPend[0].id}`,
+      build: (l) => ({ title: T[l].pend, body: newPend.map((m: any) => `${plain(m.name, 40)} · ${gName(ctx, m.groupId)}`).join(" · ") }) });
+  }
+
+  function allBody(list: any[], l: L) {
+    return list.map((o: any) => {
+      const f = freeSpots(o);
+      return `${outLabel(ctx, o, l)} (${f === 0 ? T[l].full : f === 1 ? T[l].free1 : fmt(T[l].free, String(f))})`;
+    }).join(" · ");
   }
 
   // Desem l'estat abans d'enviar: si una altra revisió ha passat alhora, no enviem res repetit.
@@ -268,11 +309,11 @@ async function check() {
 // ── Enviament ───────────────────────────────────────────────────────────────
 // Filtre de destinataris (push_config.audience): "all" = tothom; "id1,id2" = només aquests socis;
 // sense fila, buit o error de lectura = ningú. Es llegeix a cada enviament.
-async function audience(): Promise<"all" | Set<number>> {
+async function audience(): Promise<"all" | Set<string>> {
   try {
     const v = String((await configRows(["audience"]))[0]?.value ?? "").trim();
     if (v.toLowerCase() === "all") return "all";
-    return new Set(v.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n) && n > 0));
+    return new Set(v.split(",").map((x) => x.trim().toLowerCase()).filter((x) => x === "patro" || /^\d+$/.test(x)));
   } catch (_) {
     return new Set();
   }
@@ -280,7 +321,7 @@ async function audience(): Promise<"all" | Set<number>> {
 
 async function deliver(allMsgs: Msg[]) {
   const aud = await audience();
-  const msgs = aud === "all" ? allMsgs : allMsgs.filter((m) => aud.has(m.mid));
+  const msgs = aud === "all" ? allMsgs : allMsgs.filter((m) => aud.has(String(m.mid)));
   const held = allMsgs.length - msgs.length;
   if (!msgs.length) return { sent: 0, failed: 0, held };
   if (!DRY) await ensureVapid();
@@ -288,15 +329,15 @@ async function deliver(allMsgs: Msg[]) {
   const subRows = await getRows(mids.map((id) => `ldm:push:${id}`));
   let sent = 0, failed = 0;
   for (const row of subRows) {
-    const mid = Number(row.key.split(":")[2]);
+    const rid = row.key.slice("ldm:push:".length);
     const subs = arr(row.value).filter((s: any) => s?.endpoint && s?.keys);
     const dead = new Set<string>();
-    for (const msg of msgs.filter((x) => x.mid === mid)) {
+    for (const msg of msgs.filter((x) => String(x.mid) === rid)) {
       for (const s of subs) {
         if (s.prefs && s.prefs[msg.pref] === false) continue;
         const { title, body } = msg.build(lng(s.lang));
         try {
-          if (DRY) { DRY.push({ mid, lang: s.lang, prefOff: false, title, body, tag: msg.tag, endpoint: s.endpoint }); if (!s.endpoint.includes("dead")) { sent++; continue; } throw { statusCode: 410 }; }
+          if (DRY) { DRY.push({ mid: rid, lang: s.lang, prefOff: false, title, body, tag: msg.tag, endpoint: s.endpoint }); if (!s.endpoint.includes("dead")) { sent++; continue; } throw { statusCode: 410 }; }
           await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
             JSON.stringify({ title, body, tag: msg.tag }), { TTL: 12 * 3600, urgency: "high" });
           sent++;
@@ -312,7 +353,8 @@ async function deliver(allMsgs: Msg[]) {
   return { sent, failed, held, ...(DRY ? { dry: DRY.splice(0) } : {}) };
 }
 
-async function test(mid: number) {
+async function test(raw: unknown) {
+  const mid: number | "patro" | null = raw === "patro" ? "patro" : Number(raw) > 0 ? Number(raw) : null;
   if (!mid) return { ok: false, error: "memberId" };
   return { ok: true, ...(await deliver([{ mid, pref: "test", tag: "test",
     build: (l) => ({ title: T[l].test, body: T[l].testB }) }])) };
@@ -322,7 +364,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const b = await req.json().catch(() => ({}));
-    if (b.action === "test") return json(await test(Number(b.memberId)));
+    if (b.action === "test") return json(await test(b.memberId));
     return json(await check());
   } catch (e: any) {
     console.error(e);

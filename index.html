@@ -691,7 +691,11 @@ const I18N_DATA=[["Aquest navegador no suporta xifrat segur.","Este navegador no
 ["📢 Avisos del club i del grup", "📢 Avisos del club y del grupo", "📢 Avis du club et du groupe", "📢 Club and group notices", "📢 Avvisi del club e del gruppo", "📢 Avisos do clube e do grupo"],
 ["✅ Les meves sortides (plaça, cancel·lació, canvis)", "✅ Mis salidas (plaza, cancelación, cambios)", "✅ Mes sorties (place, annulation, changements)", "✅ My outings (place, cancellation, changes)", "✅ Le mie uscite (posto, annullamento, modifiche)", "✅ As minhas saídas (lugar, cancelamento, alterações)"],
 ["🚣 Sortides noves del meu grup", "🚣 Salidas nuevas de mi grupo", "🚣 Nouvelles sorties de mon groupe", "🚣 New outings for my group", "🚣 Nuove uscite del mio gruppo", "🚣 Novas saídas do meu grupo"],
-["🔓 Sortides d'altres grups obertes a tothom", "🔓 Salidas de otros grupos abiertas a todos", "🔓 Sorties d'autres groupes ouvertes à tous", "🔓 Other groups' outings open to everyone", "🔓 Uscite di altri gruppi aperte a tutti", "🔓 Saídas de outros grupos abertas a todos"]];
+["🔓 Sortides d'altres grups obertes a tothom", "🔓 Salidas de otros grupos abiertas a todos", "🔓 Sorties d'autres groupes ouvertes à tous", "🔓 Other groups' outings open to everyone", "🔓 Uscite di altri gruppi aperte a tutti", "🔓 Saídas de outros grupos abertas a todos"],
+["📢 Avisos publicats pels caps", "📢 Avisos publicados por los jefes", "📢 Avis publiés par les chefs", "📢 Notices posted by group leaders", "📢 Avvisi pubblicati dai capigruppo", "📢 Avisos publicados pelos chefes"],
+["❌ Sortides cancel·lades o canviades", "❌ Salidas canceladas o cambiadas", "❌ Sorties annulées ou modifiées", "❌ Cancelled or changed outings", "❌ Uscite annullate o modificate", "❌ Saídas canceladas ou alteradas"],
+["🔓 Sortides obertes a tothom", "🔓 Salidas abiertas a todos", "🔓 Sorties ouvertes à tous", "🔓 Outings open to everyone", "🔓 Uscite aperte a tutti", "🔓 Saídas abertas a todos"],
+["🆕 Socis nous pendents d'aprovar", "🆕 Socios nuevos pendientes de aprobar", "🆕 Nouveaux membres à approuver", "🆕 New members awaiting approval", "🆕 Nuovi soci da approvare", "🆕 Novos sócios por aprovar"]];
 const I18N=(()=>{
   if(LANG==="ca")return null;
   const col={es:1,fr:2,en:3,it:4,pt:5}[LANG];
@@ -1804,6 +1808,7 @@ async function tryPin(){
     if(await hashPatronPin(v)===PATRON_HASH){
       store.set("ldm:session",{role:"patron",authVersion:SECURITY_VERSION});
       go({role:"patron",loginStep:"choose",pinErr:false,pinErrMsg:""});
+      pushRefreshState();
     } else {
       go({pinErr:true,pinErrMsg:"Codi incorrecte"});
     }
@@ -4426,13 +4431,15 @@ async function initApp(){
 // que compara les dades amb l'última revisió: l'app només l'avisa després de desar sortides o avisos.
 const PUSH_VAPID="BEpXgL9A9ZNpUQTLQ-FhnOlQ4hjA99IJff0WUYA4d6gx4gmnp-ckqZqObOclelv6odcVcrk_w3FjXML6gSutyuA";
 const PUSH_FN=SUPA_URL+"/functions/v1/push";
+const PUSH_PREFS_PATRO=[["avisos","📢 Avisos publicats pels caps"],["sortides","❌ Sortides cancel·lades o canviades"],["tots","🔓 Sortides obertes a tothom"],["altes","🆕 Socis nous pendents d'aprovar"]];
 const PUSH_PREFS=[["avisos","📢 Avisos del club i del grup"],["meves","✅ Les meves sortides (plaça, cancel·lació, canvis)"],["grup","🚣 Sortides noves del meu grup"],["tots","🔓 Sortides d'altres grups obertes a tothom"]];
-const PUSH={state:"",prefs:{avisos:true,meves:true,grup:true,tots:true},busy:false,err:""};
+const PUSH={state:"",prefs:{avisos:true,meves:true,grup:true,tots:true,sortides:true,altes:true},busy:false,err:""};
 try{Object.assign(PUSH.prefs,JSON.parse(localStorage.getItem("ldm:pushPrefs")||"{}"));}catch(e){}
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const pushIsIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const pushStandalone=()=>window.navigator.standalone===true||window.matchMedia?.("(display-mode: standalone)").matches;
-const pushMember=()=>(S.role==="soci"||S.role==="cap")&&S.memberId?Number(S.memberId):null;
+// Destinatari: id del soci, o "patro" (el patró entra amb clau i no té fitxa de soci).
+const pushMember=()=>S.role==="patron"?"patro":(S.role==="soci"||S.role==="cap")&&S.memberId?Number(S.memberId):null;
 function pushKey(mid){return "ldm:push:"+mid;}
 function b64ToBytes(s){const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));}
 async function pushReg(){return navigator.serviceWorker.getRegistration("./")||null;}
@@ -4489,7 +4496,7 @@ async function pushEnable(){
   PUSH.busy=false;render();
 }
 async function pushDisable(silent=false){
-  const mid=pushMember()||Number(localStorage.getItem("ldm:pushMid")||0);
+  const mid=pushMember()||localStorage.getItem("ldm:pushMid")||null;
   try{
     const reg=await pushReg();const sub=reg?await reg.pushManager.getSubscription():null;
     if(sub){if(mid)await pushWriteRow(mid,sub,true).catch(()=>{});await sub.unsubscribe().catch(()=>{});}
@@ -4528,7 +4535,7 @@ function renderPushPanel(){
   if(!pushMember()||!PUSH.state)return "";
   const st=PUSH.state;
   if(st==="on"){
-    const checks=PUSH_PREFS.map(([k,t])=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:16px;color:#1a1a18;cursor:pointer"><input type="checkbox" ${PUSH.prefs[k]!==false?"checked":""} onchange="pushSetPref('${k}',this.checked)" style="width:20px;height:20px;flex-shrink:0"><span>${t}</span></label>`).join("");
+    const checks=(pushMember()==="patro"?PUSH_PREFS_PATRO:PUSH_PREFS).map(([k,t])=>`<label style="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:16px;color:#1a1a18;cursor:pointer"><input type="checkbox" ${PUSH.prefs[k]!==false?"checked":""} onchange="pushSetPref('${k}',this.checked)" style="width:20px;height:20px;flex-shrink:0"><span>${t}</span></label>`).join("");
     return `<details style="background:#fff;border-radius:14px;margin:10px 14px 0;border:.5px solid ${BORDER}"><summary style="list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:700;color:${GREEN}">🔔 Notificacions activades en aquest mòbil</span><span style="font-size:22px;color:${MUTED}">▾</span></summary><div style="padding:0 14px 12px">${checks}<button onclick="pushDisable()" style="width:100%;margin-top:8px;padding:9px;background:#fff;border:.5px solid ${BORDER};border-radius:9px;color:${RED};font-size:16px;cursor:pointer">Desactivar en aquest mòbil</button></div></details>`;
   }
   let body;

@@ -267,7 +267,25 @@ async function check() {
 }
 
 // ── Enviament ───────────────────────────────────────────────────────────────
-async function deliver(msgs: Msg[]) {
+// Filtre de destinataris (push_config.audience): "all" = tothom; "id1,id2" = només aquests socis;
+// sense fila, buit o error de lectura = ningú. Es llegeix a cada enviament.
+async function audience(): Promise<"all" | Set<number>> {
+  try {
+    const r = await fetch(`${SUPA_URL}/rest/v1/push_config?select=value&key=eq.audience`, { headers: H() });
+    if (!r.ok) return new Set();
+    const v = String((await r.json())?.[0]?.value ?? "").trim();
+    if (v.toLowerCase() === "all") return "all";
+    return new Set(v.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n) && n > 0));
+  } catch (_) {
+    return new Set();
+  }
+}
+
+async function deliver(allMsgs: Msg[]) {
+  const aud = await audience();
+  const msgs = aud === "all" ? allMsgs : allMsgs.filter((m) => aud.has(m.mid));
+  const held = allMsgs.length - msgs.length;
+  if (!msgs.length) return { sent: 0, failed: 0, held };
   if (!DRY) await ensureVapid();
   const mids = [...new Set(msgs.map((m) => m.mid))];
   const subRows = await getRows(`key=in.(${mids.map((id) => `"ldm:push:${id}"`).join(",")})`);
@@ -294,7 +312,7 @@ async function deliver(msgs: Msg[]) {
     }
     if (dead.size) await cas(row.key, row.value, subs.filter((s: any) => !dead.has(s.endpoint)));
   }
-  return { sent, failed, ...(DRY ? { dry: DRY.splice(0) } : {}) };
+  return { sent, failed, held, ...(DRY ? { dry: DRY.splice(0) } : {}) };
 }
 
 async function test(mid: number) {

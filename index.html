@@ -540,6 +540,8 @@ const I18N_DATA=[["Aquest navegador no suporta xifrat segur.","Este navegador no
 ["Quan entri per primera vegada, podrà crear la seva clau d’accés.","Cuando entre por primera vez, podrá crear su clave de acceso.","À sa première connexion, il pourra créer son mot de passe.","On first login they can create their password.","Al primo accesso potrà creare la sua password.","Quando entrar pela primeira vez, poderá criar a sua palavra-passe."],
 ["D’acord","De acuerdo","D'accord","OK","OK","OK"],
 ["Sortides revisades/generades: {}, {} i {}","Salidas revisadas/generadas: {}, {} y {}","Sorties vérifiées/générées : {}, {} et {}","Outings checked/generated: {}, {} and {}","Uscite controllate/generate: {}, {} e {}","Saídas revistas/geradas: {}, {} e {}"],
+["Sortides revisades/generades: {}","Salidas revisadas/generadas: {}","Sorties vérifiées/générées : {}","Outings checked/generated: {}","Uscite controllate/generate: {}","Saídas revistas/geradas: {}"],
+["Ja existeixen sortides per {}","Ya existen salidas para {}","Des sorties existent déjà pour {}","Outings already exist for {}","Esistono già uscite per {}","Já existem saídas para {}"],
 ["Ja existeixen sortides per {}, {} i {}","Ya existen salidas para {}, {} y {}","Des sorties existent déjà pour {}, {} et {}","Outings already exist for {}, {} and {}","Esistono già uscite per {}, {} e {}","Já existem saídas para {}, {} e {}"],
 ["Carregant...","Cargando...","Chargement...","Loading...","Caricamento...","A carregar..."],
 ["Inici","Inicio","Accueil","Home","Home","Início"],
@@ -1924,7 +1926,7 @@ function seaStateLabel(h){
 }
 function isRegularOutingDay(ds){
   const dow=parseLocalDate(ds)?.getDay();
-  return dow===1||dow===3||dow===5; // dilluns, dimecres i divendres
+  return dow===1||dow===3||(FRIDAY_GENERALS_ENABLED&&dow===5); // dilluns, dimecres (i divendres si estan actius)
 }
 function firstRegularOutingDate(days){
   return (days||[]).find(isRegularOutingDay)||(days||[])[0]||td();
@@ -3005,8 +3007,9 @@ function renderMemberAddedModal(){
 function forceGenOutings(){
   if(S.role!=="patron")return;
   const info=generateAutoOutingsForNextWeek(new Date());
-  if(info.changed){save("outings");alert(`Sortides revisades/generades: ${info.monStr}, ${info.wedStr} i ${info.friStr}`);}
-  else alert(`Ja existeixen sortides per ${info.monStr}, ${info.wedStr} i ${info.friStr}`);
+  const dts=(info.week?.dates||[]).join(", ")||"—";
+  if(info.changed){save("outings");alert(`Sortides revisades/generades: ${dts}`);}
+  else alert(`Ja existeixen sortides per ${dts}`);
   render();
 }
 
@@ -3672,6 +3675,9 @@ function delEvent(id){
 
 // ── Sortides automàtiques i obertura natural ─────────────────────────────────
 const GROUP_TIMES={1:"20:15",2:"19:00",3:"17:45",4:"16:30",5:"09:15",6:"08:00"};
+// Sortides obertes automàtiques de divendres. Desactivades des del 2026-12-22 perquè no s'usaven:
+// posar a true per tornar-les a generar cada setmana. El patró pot crear-ne a mà igualment.
+const FRIDAY_GENERALS_ENABLED=false;
 const FRIDAY_GENERAL_TIMES=["17:30","18:45"];
 const FRIDAY_GENERAL_CONFIG={capacity:12,reserve:0,helmsmen:4,helmsmanRequired:false};
 
@@ -4109,7 +4115,7 @@ function getActiveAutoGenWeek(now=new Date()){
   return {
     mon,wed,fri,start,end,
     monStr:isoDate(mon),wedStr:isoDate(wed),friStr:isoDate(fri),
-    dates:[isoDate(mon),isoDate(wed),isoDate(fri)]
+    dates:FRIDAY_GENERALS_ENABLED?[isoDate(mon),isoDate(wed),isoDate(fri)]:[isoDate(mon),isoDate(wed)]
   };
 }
 
@@ -4242,7 +4248,7 @@ function generateAutoOutingsForWeekCycle(now=new Date()){
   ensureGroupDay(week.wedStr,"Dc");
 
   // Divendres: dues sortides generals, directament per a tots els grups.
-  FRIDAY_GENERAL_TIMES.forEach(time=>{
+  if(FRIDAY_GENERALS_ENABLED)FRIDAY_GENERAL_TIMES.forEach(time=>{
     let existing=S.outings.find(o=>o.date===week.friStr&&isGeneralOuting(o)&&normalizeTimeStr(o.time)===normalizeTimeStr(time));
     if(!existing){
       // Compatibilitat amb possibles sortides antigues de divendres ja marcades com automàtiques.

@@ -57,6 +57,9 @@ const I18N_DATA=[["Aquest navegador no suporta xifrat segur.","Este navegador no
 ["Grup E Matins","Grupo E Mañanas","Groupe E Matins","Group E Mornings","Gruppo E Mattina","Grupo E Manhãs"],
 ["Grup","Grupo","Groupe","Group","Gruppo","Grupo"],
 ["Sense connexió: estàs veient dades guardades. No es poden fer canvis fins que torni la sincronització.","Sin conexión: estás viendo datos guardados. No se pueden hacer cambios hasta que vuelva la sincronización.","Hors ligne : vous voyez des données enregistrées. Aucune modification possible avant le retour de la synchronisation.","Offline: you are seeing saved data. No changes can be made until sync is back.","Senza connessione: stai vedendo dati salvati. Non si possono fare modifiche finché non torna la sincronizzazione.","Sem ligação: estás a ver dados guardados. Não é possível fazer alterações até a sincronização voltar."],
+["Altes de socis","Altas de socios","Inscriptions des membres","Member sign-ups","Iscrizioni dei soci","Altas de sócios"],
+["Qui ha aprovat cada soci i quan. La clau del patró és compartida: es guarda el mòbil i l'últim soci que hi ha entrat, com a pista.","Quién ha aprobado a cada socio y cuándo. La clave del patrón es compartida: se guarda el móvil y el último socio que entró en él, como pista.","Qui a approuvé chaque membre et quand. Le code du patron est partagé : on enregistre le téléphone et le dernier membre qui s'y est connecté, comme indice.","Who approved each member and when. The skipper's key is shared, so the phone and the last member who logged in on it are saved as a hint.","Chi ha approvato ogni socio e quando. La chiave del patrone è condivisa: si salvano il telefono e l'ultimo socio che vi è entrato, come indizio.","Quem aprovou cada sócio e quando. A chave do patrão é partilhada: guarda-se o telemóvel e o último sócio que nele entrou, como pista."],
+["Sense registre (aprovat abans del 22/12/2026)","Sin registro (aprobado antes del 22/12/2026)","Pas d'historique (approuvé avant le 22/12/2026)","No record (approved before 22/12/2026)","Nessun registro (approvato prima del 22/12/2026)","Sem registo (aprovado antes de 22/12/2026)"],
 ["Mode només lectura.","Modo solo lectura.","Mode lecture seule.","Read-only mode.","Modalità sola lettura.","Modo só de leitura."],
 ["Estàs veient dades guardades. Les accions es bloquegen fins que torni la sincronització.","Estás viendo datos guardados. Las acciones se bloquean hasta que vuelva la sincronización.","Vous voyez des données enregistrées. Les actions sont bloquées jusqu'au retour de la synchronisation.","You are seeing saved data. Actions are blocked until sync is back.","Stai vedendo dati salvati. Le azioni sono bloccate finché non torna la sincronizzazione.","Estás a ver dados guardados. As ações ficam bloqueadas até a sincronização voltar."],
 ["Error de sincronització","Error de sincronización","Erreur de synchronisation","Sync error","Errore di sincronizzazione","Erro de sincronização"],
@@ -1918,7 +1921,10 @@ async function submitRegister(){
 }
 
 // ── Accions del panell de membres ──────────────────────────────────────────────
-function approvePending(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id);if(m){m.sections=normalizeSections(m.sections);m.pending=false;save("membres");render();}}
+// Registre de qui aprova / dona d'alta cada soci (només ho veu el webmaster a Admin).
+function deviceLabel(){const u=navigator.userAgent||"";const os=/iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android":/Macintosh/.test(u)?"Mac":/Windows/.test(u)?"Windows":/Linux/.test(u)?"Linux":"?";const br=/EdgA?\//.test(u)?"Edge":/SamsungBrowser/.test(u)?"Samsung":/CriOS|Chrome\//.test(u)?"Chrome":/FxiOS|Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"";return os+(br?" · "+br:"");}
+function approvalStamp(){const lastId=store.get("ldm:lastMember");const lm=lastId?S.membres.find(x=>Number(x.id)===Number(lastId)):null;const cm=currentMember();return {at:nowIso(),role:S.role==="patron"?"Patró":(cm?.name||String(S.role||"")),device:deviceLabel(),deviceMember:lm?.name||null};}
+function approvePending(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id);if(m){m.sections=normalizeSections(m.sections);m.pending=false;m.approved=approvalStamp();save("membres");render();}}
 function rejectPending(id){if(S.role!=="patron")return;if(!confirm("Rebutjar la sol·licitud?"))return;S.membres=S.membres.filter(m=>m.id!==id);save("membres");render();}
 function resetMemberPin(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id);if(m&&confirm("Reset de clau de "+m.name+"?\nHaurà de crear una nova clau al proper accés.")){m.pin=null;save("membres");render();}}
 function toggleIsCap(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id);if(m){m.isCap=!m.isCap;save("membres");render();}}
@@ -2844,6 +2850,17 @@ function renderEstadistiques(){
 }
 
 
+function fmtStampDate(iso){const d=new Date(iso);if(isNaN(d))return "";return d.toLocaleString(LANG==="ca"?"ca-ES":LANG,{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});}
+function renderApprovalsAdmin(){
+  // Només el webmaster (no el patró): veure qui ha aprovat o donat d'alta cada soci.
+  if(!memberIsWebmaster(currentMember()))return "";
+  const rows=S.membres.filter(m=>!m.pending).map(m=>{const st=m.approved||m.added||null;return {m,st,kind:m.approved?"approved":m.added?"added":null,t:st?.at||""};})
+    .sort((a,b)=>String(b.t).localeCompare(String(a.t))||Number(b.m.id)-Number(a.m.id)).slice(0,25);
+  const line=r=>{const m=r.m,st=r.st;const req=Number(m.id)>1e12&&r.kind!=="added"?`<br><span style="font-size:15px;color:${MUTED}">Sol·licitud: ${esc(fmtStampDate(Number(m.id)))}</span>`:"";
+    const who=st?`<br><span style="font-size:15px;color:${r.kind==="approved"?GREEN:DARK}">${r.kind==="approved"?"✓ Aprovat":"+ Alta directa"}: ${esc(fmtStampDate(st.at))} · ${esc(st.role||"?")}</span><br><span style="font-size:14px;color:${MUTED}">📱 ${esc(st.device||"?")}${st.deviceMember?` · últim soci en aquest mòbil: <span data-noi18n>${esc(st.deviceMember)}</span>`:""}</span>`:`<br><span style="font-size:15px;color:${MUTED};font-style:italic">Sense registre (aprovat abans del 22/12/2026)</span>`;
+    return `<div style="padding:8px 0;border-bottom:.5px solid #f0ede6;font-size:17px;color:#1a1a18;line-height:1.35"><strong data-noi18n>${esc(m.name)}</strong> <span style="font-size:15px;color:${MUTED}">· ${esc(gname(m.groupId).split(" · ")[0])}</span>${req}${who}</div>`;};
+  return cc(`${lbl("Altes de socis")}<div style="font-size:16px;color:${MUTED};line-height:1.45;margin-bottom:6px">Qui ha aprovat cada soci i quan. La clau del patró és compartida: es guarda el mòbil i l'últim soci que hi ha entrat, com a pista.</div>${rows.map(line).join("")}`);
+}
 function renderSecondGroupAdmin(){
   const active=S.membres.filter(m=>!m.pending).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ca"));
   const withG2=active.filter(m=>memberGroupIds(m).length>1);
@@ -2878,6 +2895,7 @@ function renderAdminTecnic(){
     cc(`${lbl("Estat de l'app")}<div style="font-size:17px;color:#1a1a18;line-height:1.65"><strong>Sincronització:</strong> ${esc(syncAgeLabel())}<br><strong>Error:</strong> ${S.syncErr?esc(S.syncErr):"cap"}<br><strong>Última sync:</strong> ${S.lastSyncAt?esc(S.lastSyncAt.slice(0,19).replace("T"," ")):"pendent"}</div>`)+
     cc(`${lbl("Eines")}<div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="exportBackup()" style="flex:1;padding:10px;background:${DARK};border:none;border-radius:9px;color:#fff;font-size:17px;font-weight:800;cursor:pointer">Exportar còpia</button><button onclick="copyDiagnostics()" style="flex:1;padding:10px;background:#fff;border:.5px solid ${BORDER};border-radius:9px;color:${DARK};font-size:17px;font-weight:800;cursor:pointer">Copiar diagnòstic</button></div>`)+
     renderSecondGroupAdmin()+
+    renderApprovalsAdmin()+
     cc(`${lbl("Checklist beta")}<div style="font-size:16px;color:${MUTED};line-height:1.45;margin-bottom:8px">Toca cada element per alternar: pendent → funciona → revisar.</div>${checkHtml}`)+`<div style="height:14px"></div>`;
 }
 
@@ -3123,7 +3141,7 @@ function render(){
 
 // ── Accions generals ────────────────────────────────────────────────────────────
 function togSec(sec){const s=S.membreSections.includes(sec)?S.membreSections.filter(x=>x!==sec):[...S.membreSections,sec];go({membreSections:normalizeSections(s)});}
-function addMembre(){if(S.role!=="patron")return;const n=cleanName(document.getElementById("m-nom")?.value||"");if(!n||!S.membreSections.length)return;const gid=parseInt(document.getElementById("m-grup")?.value)||S.groups[0]?.id;const sections=normalizeSections(S.membreSections);const nou={id:Date.now(),name:n,groupId:gid,sections,pin:null,isCap:false,pending:false};S.membres.push(nou);save("membres");go({showMembreForm:false,membreSections:["social"],editMemberId:null,editMemberSections:["social"],showMemberAdded:true,memberAdded:{name:n,groupName:gname(gid),sections}});}
+function addMembre(){if(S.role!=="patron")return;const n=cleanName(document.getElementById("m-nom")?.value||"");if(!n||!S.membreSections.length)return;const gid=parseInt(document.getElementById("m-grup")?.value)||S.groups[0]?.id;const sections=normalizeSections(S.membreSections);const nou={id:Date.now(),name:n,groupId:gid,sections,pin:null,isCap:false,pending:false,added:approvalStamp()};S.membres.push(nou);save("membres");go({showMembreForm:false,membreSections:["social"],editMemberId:null,editMemberSections:["social"],showMemberAdded:true,memberAdded:{name:n,groupName:gname(gid),sections}});}
 function startEditMembre(id){if(S.role!=="patron")return;const m=S.membres.find(x=>x.id===id&&!x.pending);if(!m)return;go({editMemberId:id,editMemberSections:normalizeSections(m.sections),showMembreForm:false});}
 function cancelEditMembre(){go({editMemberId:null,editMemberSections:["social"]});}
 function togEditSec(sec){const s=S.editMemberSections.includes(sec)?S.editMemberSections.filter(x=>x!==sec):[...S.editMemberSections,sec];go({editMemberSections:normalizeSections(s)});}

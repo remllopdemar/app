@@ -76,8 +76,9 @@ sábado a las 08:00
 En ese momento se crean las sortides de:
 
 lunes;
-miércoles;
-viernes.
+miércoles.
+
+(Las sortides de viernes están desactivadas desde el 22/12/2026, ver más abajo.)
 
 Si nadie abre la app el sábado a las 08:00, las sortides se crearán cuando alguien abra la app después, pero siguiendo la lógica de la semana activa.
 
@@ -198,6 +199,8 @@ si después sigue habiendo plaza, entonces puede abrirse a todos.
 El botón manual sirve para adelantar una apertura cuando tiene sentido, no para saltarse las reglas de plazas o espera.
 
 Viernes: sortides generales
+
+**DESACTIVADO desde el 22/12/2026** (no se usaban): la app ya no genera las salidas de viernes. Para reactivarlas, poner `FRIDAY_GENERALS_ENABLED=true` en `index.html`. El patró puede crear una salida de viernes a mano.
 
 Los viernes son distintos.
 

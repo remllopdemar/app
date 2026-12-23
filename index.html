@@ -2040,7 +2040,7 @@ function renderMeteo(){
     const maxDay=idx>=0?m.daily?.temperature_2m_max?.[idx]:null;
     const code=weatherCodeFrom({weather_code:idx>=0?m.daily?.weather_code?.[idx]:null,weathercode:idx>=0?m.daily?.weathercode?.[idx]:null});
     const label=d===td()?"Avui":DAYS[dy.getDay()];
-    return`<button onclick="go({selectedMeteoDate:'${d}',meteoHoursOpen:false})" style="flex:1;text-align:center;font-size:14px;color:${isSel?'#fff':'rgba(255,255,255,.62)'};background:${isSel?'rgba(255,255,255,.16)':'transparent'};border:${isSel?'1px solid rgba(255,255,255,.28)':'1px solid transparent'};border-radius:9px;padding:6px 3px;cursor:pointer"><div style="font-weight:800;margin-bottom:2px">${label}</div><div style="font-size:19px;line-height:1">${wIcon(code)}</div><div style="font-size:15px;font-weight:700;margin-top:2px">${maxDay!==null&&maxDay!==undefined?Math.round(maxDay)+'°':'—'}</div></button>`;
+    return`<button onclick="go({selectedMeteoDate:'${d}',meteoHoursOpen:false})" style="flex:1;min-width:0;text-align:center;font-size:14px;color:${isSel?'#fff':'rgba(255,255,255,.62)'};background:${isSel?'rgba(255,255,255,.16)':'transparent'};border:${isSel?'1px solid rgba(255,255,255,.28)':'1px solid transparent'};border-radius:8px;padding:3px 2px;cursor:pointer;white-space:nowrap;overflow:hidden"><span style="font-weight:800">${label}</span> <span>${wIcon(code)}</span> <span style="font-weight:700">${maxDay!==null&&maxDay!==undefined?Math.round(maxDay)+'°':'—'}</span></button>`;
   }).join("");
 
   const hourSlots=["08:00","11:00","14:00","17:00","20:00"];
@@ -2067,44 +2067,34 @@ function renderMeteo(){
 
   const rows=slotData.map(x=>{
     const warn=(Number(x.wkn)>=15)||(Number(x.wh)>=0.8);
-    return`<div style="display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:center;background:${riskBg(warn)};border:1px solid ${riskBorder(warn)};border-radius:10px;padding:7px 8px;margin-top:6px;font-size:16px;color:rgba(255,255,255,.82);line-height:1.25">
-      <div style="font-weight:850;color:#fff;flex-shrink:0">${x.t.slice(0,2)}h</div>
-      <div style="min-width:0">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;color:${riskColor(warn)};font-weight:850"><span>💨 ${x.wkn!==null&&x.wkn!==undefined?x.wkn+' kn':'—'} ${x.wdeg!==null?wDir(x.wdeg):''}</span><span>🌊 ${x.wh!==null&&x.wh!==undefined?num(x.wh,1)+' m':'—'} ${x.wdir!==null?compassDir(x.wdir):''}</span></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;color:rgba(255,255,255,.58);font-size:15px"><span>${wIcon(x.code)} ${x.temp!==null&&x.temp!==undefined?Math.round(x.temp)+'°':'—'}${x.rain!==null&&x.rain!==undefined&&Number(x.rain)>0?` · 🌧️ ${num(x.rain,1)} mm`:''}</span><span>${x.wp!==null&&x.wp!==undefined?num(x.wp,0)+'s':''}</span></div>
-      </div>
+    return`<div style="display:grid;grid-template-columns:30px minmax(0,1.15fr) minmax(0,1fr) auto;gap:5px;align-items:center;padding:4px 6px;border-radius:7px;background:${warn?riskBg(true):'transparent'};font-size:15px;color:${riskColor(warn)};line-height:1.2;white-space:nowrap">
+      <span style="font-weight:850;color:#fff">${x.t.slice(0,2)}h</span>
+      <span style="font-weight:800;overflow:hidden;text-overflow:ellipsis">💨 ${x.wkn!==null&&x.wkn!==undefined?x.wkn+' kn':'—'} ${x.wdeg!==null?wDir(x.wdeg):''}</span>
+      <span style="font-weight:800;overflow:hidden;text-overflow:ellipsis">🌊 ${x.wh!==null&&x.wh!==undefined?num(x.wh,1)+' m':'—'} ${x.wdir!==null?compassDir(x.wdir):''}</span>
+      <span style="color:rgba(255,255,255,.62);text-align:right">${wIcon(x.code)} ${x.temp!==null&&x.temp!==undefined?Math.round(x.temp)+'°':'—'}${x.rain!==null&&x.rain!==undefined&&Number(x.rain)>0?` 🌧️${num(x.rain,1)}`:''}</span>
     </div>`;
   }).join("");
 
-  const selDate=parseLocalDate(sel)||new Date(sel);
-  const selTitle=selDate.toLocaleDateString(LOCALE,{weekday:"long",day:"numeric",month:"long"});
-  const marineNote=S.marine?"":"<div style='font-size:15px;color:rgba(255,255,255,.48);margin-top:8px'>Estat del mar no disponible ara mateix.</div>";
-  const daySummary=`${min!==null&&min!==undefined?Math.round(min)+'° / ':''}${max!==null&&max!==undefined?Math.round(max)+'°':''}${rainDay!==null&&rainDay!==undefined&&Number(rainDay)>0?` · Pluja ${num(rainDay,1)} mm`:''}`;
+  const marineNote=S.marine?"":"<div style='font-size:14px;color:rgba(255,255,255,.48);margin-top:4px'>Estat del mar no disponible ara mateix.</div>";
   const windMain=Number.isFinite(maxWind)?`${maxWind} kn ${bestWind?.wdeg!==null&&bestWind?.wdeg!==undefined?wDir(bestWind.wdeg):''}`:"—";
   const seaMain=Number.isFinite(maxWave)?`${num(maxWave,1)} m ${bestWave?.wdir!==null&&bestWave?.wdir!==undefined?compassDir(bestWave.wdir):''}`:"—";
-  const seaLabel=Number.isFinite(maxWave)?seaStateLabel(maxWave):"Mar no disponible";
   const hoursOpen=!!S.meteoHoursOpen;
-  const hoursDropdown=`<button onclick="go({meteoHoursOpen:${hoursOpen?'false':'true'}})" style="width:100%;margin-top:8px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 10px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left">
-    <span style="font-size:16px;font-weight:800">${hoursOpen?'Amagar detall per franges':'Veure detall per franges'}</span>
-    <span style="font-size:15px;color:rgba(255,255,255,.6);white-space:nowrap">${hoursOpen?'▲':'vent i mar ▾'}</span>
+  const pill=(warn,txt)=>`<span style="flex:1;min-width:0;background:${riskBg(warn)};border:1px solid ${riskBorder(warn)};border-radius:8px;padding:4px 7px;font-size:16px;font-weight:850;color:${riskColor(warn)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${txt}</span>`;
+  const summary=`<button onclick="go({meteoHoursOpen:${hoursOpen?'false':'true'}})" style="width:100%;margin-top:6px;background:none;border:none;padding:0;color:#fff;display:flex;align-items:center;gap:5px;cursor:pointer;text-align:left">
+    ${pill(windWarn,`💨 ${windMain}`)}
+    ${pill(seaWarn,`🌊 ${seaMain}`)}
+    <span style="font-size:14px;color:rgba(255,255,255,.6);padding:0 2px">${hoursOpen?'▲':'▼'}</span>
   </button>`;
 
-  return`<div style="background:linear-gradient(135deg,${DARK},#122860);border-radius:14px;margin:10px 14px 0;padding:12px;color:#fff">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
-      <div><div style="font-size:15px;opacity:.55">📍 Port de Sant Feliu de Guíxols</div><div style="font-size:17px;font-weight:850;margin-top:2px">Vent i estat del mar</div></div>
-      <div style="text-align:right"><div style="font-size:14px;opacity:.55">Vent ara</div><div style="font-size:19px;font-weight:850;color:${curKn>=15?'#ffb4b4':'#fff'}">${curKn} kn ${curDir}</div><div style="font-size:14px;opacity:.55">${wIcon(curCode)} ${Math.round(m.current?.temperature_2m??0)}°</div></div>
+  return`<div style="background:linear-gradient(135deg,${DARK},#122860);border-radius:12px;margin:8px 14px 0;padding:8px 10px;color:#fff">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div style="font-size:14px;opacity:.6;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📍 Port de Sant Feliu de Guíxols</div>
+      <div style="font-size:15px;white-space:nowrap;flex-shrink:0"><span style="opacity:.6">Vent ara</span> <b style="color:${curKn>=15?'#ffb4b4':'#fff'}">${curKn} kn ${curDir}</b> <span style="opacity:.75">${wIcon(curCode)} ${Math.round(m.current?.temperature_2m??0)}°</span></div>
     </div>
-    <div style="display:flex;gap:5px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.15)">${dayButtons}</div>
-    <div style="margin-top:9px">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><div style="font-size:17px;font-weight:850;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${selTitle}</div><div style="font-size:15px;color:rgba(255,255,255,.58);white-space:nowrap">${daySummary}</div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px">
-        <div style="background:${riskBg(windWarn)};border:1px solid ${riskBorder(windWarn)};border-radius:10px;padding:9px 10px"><div style="font-size:14px;color:rgba(255,255,255,.58);font-weight:800;text-transform:uppercase;letter-spacing:.04em">💨 Vent màxim</div><div style="font-size:21px;font-weight:900;color:${riskColor(windWarn)};margin-top:2px">${windMain}</div><div style="font-size:15px;color:rgba(255,255,255,.58);margin-top:2px">${windState(maxWind)}${bestWind?.t?` · ${bestWind.t.slice(0,2)}h`:''}</div></div>
-        <div style="background:${riskBg(seaWarn)};border:1px solid ${riskBorder(seaWarn)};border-radius:10px;padding:9px 10px"><div style="font-size:14px;color:rgba(255,255,255,.58);font-weight:800;text-transform:uppercase;letter-spacing:.04em">🌊 Ona màxima</div><div style="font-size:21px;font-weight:900;color:${riskColor(seaWarn)};margin-top:2px">${seaMain}</div><div style="font-size:15px;color:rgba(255,255,255,.58);margin-top:2px">${seaLabel}${bestWave?.t?` · ${bestWave.t.slice(0,2)}h`:''}</div></div>
-      </div>
-      ${hoursDropdown}
-      ${hoursOpen?rows:""}${marineNote}
-    </div>
-  </div>${strong?`<div style="background:#fff0f0;border:.5px solid ${RED};border-radius:10px;margin:8px 14px 0;padding:10px 12px;display:flex;gap:8px;align-items:center">⚠️<span style="font-size:16px;color:${RED}">Reviseu les condicions: ${windWarn?`vent fins a ${maxWind} kn`:curKn>=15?`vent ara ${curKn} kn`:''}${(windWarn||curKn>=15)&&seaWarn?' · ':''}${seaWarn?`ona fins a ${num(maxWave,1)} m`:''}. Consulteu amb el patró.</span></div>`:""}`;
+    <div style="display:flex;gap:4px;margin-top:6px">${dayButtons}</div>
+    ${summary}
+    ${hoursOpen?`<div style="margin-top:4px">${rows}</div>`:""}${marineNote}
+  </div>${strong?`<div style="background:#fff0f0;border:.5px solid ${RED};border-radius:10px;margin:6px 14px 0;padding:6px 10px;display:flex;gap:6px;align-items:center">⚠️<span style="font-size:15px;color:${RED}">Reviseu les condicions: ${windWarn?`vent fins a ${maxWind} kn`:curKn>=15?`vent ara ${curKn} kn`:''}${(windWarn||curKn>=15)&&seaWarn?' · ':''}${seaWarn?`ona fins a ${num(maxWave,1)} m`:''}. Consulteu amb el patró.</span></div>`:""}`;
 }
 
 

@@ -369,6 +369,10 @@ const I18N_DATA=[["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Mas
 ["— Selecciona soci —","— Selecciona socio —","— Choisir un membre —","— Select member —","— Seleziona socio —","— Seleciona sócio —"],
 ["Afegir","Añadir","Ajouter","Add","Aggiungi","Adicionar"],
 ["S'obrirà {}","Se abrirá {}","Ouvrira {}","Opens {}","Si aprirà {}","Abre {}"],
+["🔒 Només per al {}. {}","🔒 Solo para el {}. {}","🔒 Uniquement pour le {}. {}","🔒 Only for {}. {}","🔒 Solo per il {}. {}","🔒 Só para o {}. {}"],
+["El cap del grup o el patró la poden obrir a tothom.","El jefe del grupo o el patrón la pueden abrir a todos.","Le chef du groupe ou le patron peuvent l'ouvrir à tous.","The group leader or the skipper can open it to everyone.","Il capo del gruppo o il patrone possono aprirla a tutti.","O chefe do grupo ou o patrão podem abri-la a todos."],
+["Només el patró la pot obrir a tothom.","Solo el patrón la puede abrir a todos.","Seul le patron peut l'ouvrir à tous.","Only the skipper can open it to everyone.","Solo il patrone può aprirla a tutti.","Só o patrão a pode abrir a todos."],
+["Només per al {}","Solo para el {}","Uniquement pour le {}","Only for {}","Solo per il {}","Só para o {}"],
 ["Reservada al {} fins a {}","Reservada al {} hasta {}","Réservée au {} jusqu'à {}","Reserved for {} until {}","Riservata al {} fino a {}","Reservada ao {} até {}"],
 ["Detalls ▾","Detalles ▾","Détails ▾","Details ▾","Dettagli ▾","Detalhes ▾"],
 ["Sortida passada","Salida pasada","Sortie passée","Past outing","Uscita passata","Saída passada"],
@@ -875,7 +879,7 @@ const emblema=`<img src="./Assets/logo-llop-de-mar.png" alt="Llop de Mar SFG" st
 
 const DEF={
   membres:[],
-  groups:[{id:1,name:"Grup A · 20.15h"},{id:2,name:"Grup B · 19.00h"},{id:3,name:"Grup C · 17.45h"},{id:4,name:"Grup D · 16.30h"},{id:5,name:"Grup E · 9.15h"},{id:6,name:"Grup F · 8.00h"}],
+  groups:[{id:1,name:"Grup A · 20.15h"},{id:2,name:"Grup B · 19.00h"},{id:3,name:"Grup C · 17.45h"},{id:4,name:"Grup D · 16.30h"},{id:5,name:"Grup E · 9.15h"},{id:6,name:"Grup F · 8.00h"},{id:7,name:"Grup XXL · 16.30h"},{id:8,name:"Grup Cadet · 16.15h"}],
   avisos:[],
   outings:[],
   sessions:[],
@@ -886,7 +890,14 @@ const DEF={
 };
 
 // "Grup E Matins" ara es diu "Grup E" (també si ve de dades guardades abans del canvi).
-function normGroups(gs){return Array.isArray(gs)?gs.map(g=>g?.name?{...g,name:String(g.name).replace("Grup E Matins","Grup E")}:g):gs;}
+// Afegeix els grups nous per defecte (XXL, Cadet) si la llista desada encara no els té.
+function normGroups(gs){
+  if(!Array.isArray(gs))return gs;
+  const out=gs.map(g=>g?.name?{...g,name:String(g.name).replace("Grup E Matins","Grup E")}:g);
+  if(out.length)ADDED_DEFAULT_GROUPS.forEach(d=>{if(!out.some(g=>Number(g?.id)===d.id))out.push({...d});});
+  return out;
+}
+const ADDED_DEFAULT_GROUPS=[{id:7,name:"Grup XXL · 16.30h"},{id:8,name:"Grup Cadet · 16.15h"}];
 function loadData(key){return store.get("ldm:"+key)||DEF[key]||[];}
 
 // Neteja localStorage si conté dades de demo (migració cap a Supabase com a font de veritat)
@@ -2002,7 +2013,7 @@ function seaStateLabel(h){
 }
 function isRegularOutingDay(ds){
   const dow=parseLocalDate(ds)?.getDay();
-  return dow===1||dow===3||(FRIDAY_GENERALS_ENABLED&&dow===5); // dilluns, dimecres (i divendres si estan actius)
+  return dow===1||dow===3||dow===4||(FRIDAY_GENERALS_ENABLED&&dow===5); // dilluns, dimecres, dijous (XXL, Cadet) (i divendres si estan actius)
 }
 function firstRegularOutingDate(days){
   return (days||[]).find(isRegularOutingDay)||(days||[])[0]||td();
@@ -2252,6 +2263,9 @@ function renderOutingCard(o){
       }
     }else if(isGeneral){
       openInfo=`<div style="font-size:15px;color:#b07a10;background:#fff8ee;border-radius:7px;padding:5px 8px;margin-top:6px;display:inline-block;line-height:1.35">🔒 Programada per a ${groupLabel}. S'obrirà ${openStr}.</div>`;
+    }else if(outingOpenMode(o)!=="auto"){
+      const who=outingOpenMode(o)==="cap"?"El cap del grup o el patró la poden obrir a tothom.":"Només el patró la pot obrir a tothom.";
+      openInfo=`<div style="font-size:15px;color:#b07a10;background:#fff8ee;border-radius:7px;padding:5px 8px;margin-top:6px;display:inline-block;line-height:1.35">🔒 Només per al ${groupLabel}. ${who}</div>`;
     }else{
       openInfo=`<div style="font-size:15px;color:#b07a10;background:#fff8ee;border-radius:7px;padding:5px 8px;margin-top:6px;display:inline-block;line-height:1.35">🔒 Reservada al ${groupLabel}. S'obrirà a tots ${openStr}, hi hagi places lliures o només llista d'espera.</div>`;
     }
@@ -2354,9 +2368,9 @@ function renderOutingCard(o){
     if(canRespondNo)
       acts.push(`<button type="button" data-action="outing-no-attend" data-oid="${esc(o.id)}" style="flex:1;padding:9px;background:${amNoAttend?RED:"#fff"};border:1px solid ${RED};border-radius:8px;color:${amNoAttend?"#fff":RED};font-weight:700;font-size:16px;cursor:pointer">${amNoAttend?"✓ No puc venir":"✕ No puc venir"}</button>`);
     if(cantAccess)
-      acts.push(`<div style="flex:1;padding:9px;background:#f8f8f8;border-radius:8px;color:${MUTED};font-size:16px;text-align:center">${isGeneral?`S'obrirà a tots ${formatNaturalOpenLabel(o)}`:`Reservada al ${shortGroup(o.groupId)} fins a l'obertura general`}</div>`);
+      acts.push(`<div style="flex:1;padding:9px;background:#f8f8f8;border-radius:8px;color:${MUTED};font-size:16px;text-align:center">${isGeneral?`S'obrirà a tots ${formatNaturalOpenLabel(o)}`:(outingOpenMode(o)!=="auto"?`Només per al ${shortGroup(o.groupId)}`:`Reservada al ${shortGroup(o.groupId)} fins a l'obertura general`)}</div>`);
   }
-  if((isMyCap||isPatron)&&!isPast&&!openTrigger&&!o.isOpen&&!writeBlocked)
+  if(((isMyCap&&outingOpenMode(o)!=="patron")||isPatron)&&!isPast&&!openTrigger&&!o.isOpen&&!writeBlocked)
     acts.push(`<button onclick="openOut(${o.id})" style="padding:9px 12px;background:${GREEN};border:none;border-radius:8px;color:#fff;font-weight:600;font-size:16px;cursor:pointer">🔓 Obrir</button>`);
   if((isMyCap||isPatron)&&!isPast&&o.isOpen&&!autoOpenReached(o)&&!writeBlocked)
     acts.push(`<button onclick="closeOut(${o.id})" style="padding:9px 12px;background:#fff;border:.5px solid ${RED};border-radius:8px;color:${RED};font-size:16px;font-weight:700;cursor:pointer">🔒 Tancar als de fora del grup</button>`);
@@ -2397,6 +2411,7 @@ function renderOutingCard(o){
   if(compactClosed){
     const closedHint=isGeneral
       ?`S'obrirà ${formatNaturalOpenLabel(o)}`
+      :outingOpenMode(o)!=="auto"?`Només per al ${shortGroup(o.groupId)}`
       :`Reservada al ${shortGroup(o.groupId)} fins a ${formatNaturalOpenLabel(o)}`;
     const detailsOpen=S.patronAddOuting===o.id?" open":"";
     return`<details${detailsOpen} style="background:#fff;border-radius:14px;margin:10px 14px 0;border:${cardBorder};overflow:hidden">
@@ -3673,7 +3688,7 @@ async function openOut(oid){
     if(!o||isPastOuting(o))return;
     normalizeOutingEntries(o);
     const isPatron=S.role==="patron";
-    const isOwnCap=!isGeneralOuting(o)&&S.role==="cap"&&S.capGroupId===o.groupId;
+    const isOwnCap=!isGeneralOuting(o)&&S.role==="cap"&&S.capGroupId===o.groupId&&outingOpenMode(o)!=="patron";
     if(!isPatron&&!isOwnCap)return;
     const changed=reconcileOutingWaitlist(o);
     if(!o.isOpen){
@@ -3987,7 +4002,7 @@ function delEvent(id){
 }
 
 // ── Sortides automàtiques i obertura natural ─────────────────────────────────
-const GROUP_TIMES={1:"20:15",2:"19:00",3:"17:45",4:"16:30",5:"09:15",6:"08:00"};
+const GROUP_TIMES={1:"20:15",2:"19:00",3:"17:45",4:"16:30",5:"09:15",6:"08:00",7:"16:30",8:"16:15"};
 // Sortides obertes automàtiques de divendres. Desactivades des del 2026-12-22 perquè no s'usaven:
 // posar a true per tornar-les a generar cada setmana. El patró pot crear-ne a mà igualment.
 const FRIDAY_GENERALS_ENABLED=false;
@@ -4028,7 +4043,16 @@ const OUTING_CONFIG={
      Dc:{capacity:16,reserve:1,helmsmen:1,helmsmanRequired:true}},
   6:{Dl:{capacity:8,reserve:1,helmsmen:1,helmsmanRequired:true},
      Dc:{capacity:8,reserve:1,helmsmen:0,helmsmanRequired:false}},
+  // Grups XXL i Cadet: només surten els dijous (Dj), com una sortida normal de social.
+  // No s'obren sols a la resta de grups (openMode a OUTING_OPEN_MODE).
+  7:{Dj:{capacity:8,reserve:1,helmsmen:0,helmsmanRequired:false}},
+  8:{Dj:{capacity:8,reserve:1,helmsmen:0,helmsmanRequired:false}},
 };
+// Com s'obre a tothom la sortida d'un grup. Per defecte "auto" (a l'hora d'obertura natural).
+// "cap": no s'obre sola; la pot obrir el cap del grup o el patró (XXL).
+// "patron": no s'obre sola; només la pot obrir el patró (Cadet).
+const OUTING_OPEN_MODE={7:"cap",8:"patron"};
+function outingOpenMode(o){return (!o||isGeneralOuting(o))?"auto":(OUTING_OPEN_MODE[Number(o.groupId)]||"auto");}
 
 function normalizeTimeStr(t){
   const parts=String(t||"").replace(".",":").split(":");
@@ -4048,7 +4072,7 @@ function isFridayGeneralOuting(o){
 function getBaseOutingCfg(groupId,dateStr){
   const dow=parseLocalDate(dateStr)?.getDay();
   if(Number(groupId)===0&&dow===5)return FRIDAY_GENERAL_CONFIG;
-  const day=dow===1?"Dl":dow===3?"Dc":null;
+  const day=dow===1?"Dl":dow===3?"Dc":dow===4?"Dj":null;
   return (day&&OUTING_CONFIG[groupId])?OUTING_CONFIG[groupId][day]:null;
 }
 // Configuració efectiva: si la sortida ja té la segona barca oberta, s'aplica secondBoat.
@@ -4209,6 +4233,7 @@ function hasOpenGeneralSpots(o){
 }
 
 function autoOpenReached(o){
+  if(outingOpenMode(o)!=="auto")return false;
   const openDate=getNaturalOpenDate(o);
   return openDate?new Date()>=openDate:false;
 }
@@ -4422,13 +4447,14 @@ function getActiveAutoGenWeek(now=new Date()){
     mon.setDate(noon.getDate()-(dow-1));
   }
   const wed=new Date(mon);wed.setDate(mon.getDate()+2);
+  const thu=new Date(mon);thu.setDate(mon.getDate()+3);
   const fri=new Date(mon);fri.setDate(mon.getDate()+4);
   const start=new Date(mon);start.setDate(mon.getDate()-2);start.setHours(openH||8,openM||0,0,0);
   const end=new Date(fri);end.setHours(23,59,59,999);
   return {
-    mon,wed,fri,start,end,
-    monStr:isoDate(mon),wedStr:isoDate(wed),friStr:isoDate(fri),
-    dates:FRIDAY_GENERALS_ENABLED?[isoDate(mon),isoDate(wed),isoDate(fri)]:[isoDate(mon),isoDate(wed)]
+    mon,wed,thu,fri,start,end,
+    monStr:isoDate(mon),wedStr:isoDate(wed),thuStr:isoDate(thu),friStr:isoDate(fri),
+    dates:FRIDAY_GENERALS_ENABLED?[isoDate(mon),isoDate(wed),isoDate(thu),isoDate(fri)]:[isoDate(mon),isoDate(wed),isoDate(thu)]
   };
 }
 
@@ -4528,6 +4554,9 @@ function generateAutoOutingsForWeekCycle(now=new Date()){
 
   const ensureGroupDay=(ds,day)=>{
     S.groups.forEach(g=>{
+      // Cada grup surt només els dies que té configurats (A–F Dl+Dc, XXL i Cadet Dj).
+      // Un grup sense configuració fa servir la de per defecte, però només Dl i Dc.
+      if(OUTING_CONFIG[g.id]?!OUTING_CONFIG[g.id][day]:day==="Dj")return;
       const t=GROUP_TIMES[g.id]||"09:00";
       let existing=S.outings.find(o=>o.date===ds&&Number(o.groupId)===Number(g.id)&&!isGeneralOuting(o));
       const baseCfg=OUTING_CONFIG[g.id]?.[day]||{capacity:8,reserve:1,helmsmen:0,helmsmanRequired:false};
@@ -4559,6 +4588,7 @@ function generateAutoOutingsForWeekCycle(now=new Date()){
   // Dilluns i dimecres: una sortida reservada inicialment per a cada grup.
   ensureGroupDay(week.monStr,"Dl");
   ensureGroupDay(week.wedStr,"Dc");
+  ensureGroupDay(week.thuStr,"Dj");
 
   // Divendres: dues sortides generals, directament per a tots els grups.
   if(FRIDAY_GENERALS_ENABLED)FRIDAY_GENERAL_TIMES.forEach(time=>{

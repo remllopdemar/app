@@ -4520,27 +4520,48 @@ function autoOutingHasActivity(o){
   return safeArr(o.signups).length||safeArr(o.waitlist).length||safeArr(o.helmsmanSignups).length;
 }
 
-function pruneAutoOutingsOutsideWeek(week){
-  // Neteja conservadora: només elimina sortides automàtiques buides fora de la setmana activa.
-  // Si hi ha algú apuntat, en espera o com a timonel, es conserva sempre.
+// Hora de paret a Sant Feliu (Europe/Madrid), sigui quina sigui la zona horària del mòbil.
+// Retorna un Date amb els camps locals (getDay, getHours...) iguals a l'hora de Madrid.
+function madridNow(now=new Date()){
+  try{
+    const p={};
+    new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})
+      .formatToParts(now).forEach(x=>{p[x.type]=x.value;});
+    const d=new Date(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour)%24,Number(p.minute),Number(p.second));
+    return isNaN(d)?new Date(now):d;
+  }catch(e){return new Date(now);}
+}
+
+function pruneAutoOutingsOutsideWeek(week,now=new Date()){
+  // Neteja conservadora: MAI elimina sortides d'avui o futures fora de la setmana activa,
+  // perquè un mòbil amb l'hora malament podria esborrar les de la setmana que ve.
+  // Només elimina sortides automàtiques buides (ningú apuntat, en espera ni timonel):
+  //  - de dies ja passats (abans d'ahir o més antigues), o
+  //  - dins la setmana activa però en un dia que ja no toca (p. ex. divendres desactivats).
   const validDates=new Set(week?.dates||[]);
+  const old=new Date(now);old.setDate(old.getDate()-2);
+  const oldStr=isoDate(old);
+  const weekFrom=week?isoDate(week.mon):null, weekTo=week?isoDate(week.fri):null;
   const before=S.outings.length;
   S.outings=S.outings.filter(o=>{
     if(!o.isAuto)return true;
     if(autoOutingHasActivity(o))return true;
     if(validDates.has(o.date))return true;
-    return false;
+    if(o.date&&o.date<=oldStr)return false;
+    if(weekFrom&&o.date>=weekFrom&&o.date<=weekTo)return false;
+    return true;
   });
   return S.outings.length!==before;
 }
 
 function generateAutoOutingsForWeekCycle(now=new Date()){
+  now=madridNow(now);
   const week=getActiveAutoGenWeek(now);
   let changed=false;
   const generated=[];
 
   if(dedupeAutoOutings())changed=true;
-  if(pruneAutoOutingsOutsideWeek(week))changed=true;
+  if(pruneAutoOutingsOutsideWeek(week,now))changed=true;
   if(!week){
     store.set("ldm:lastAutoGen",isoDate(now));
     return {changed,generated,week:null};

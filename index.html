@@ -696,6 +696,9 @@ const I18N_DATA=[["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Mas
 ["{} a les {}","{} a las {}","{} à {}","{} at {}","{} alle {}","{} às {}"],
 ["Has entrat a la sortida","Has entrado en la salida","Vous êtes inscrit à la sortie","You're in the outing","Sei entrato nell'uscita","Entraste na saída"],
 ["com a reserva","como reserva","en réserve","as reserve","come riserva","como reserva"],
+["Has perdut la plaça","Has perdido la plaza","Vous avez perdu votre place","You lost your seat","Hai perso il posto","Perdeste o lugar"],
+["S'ha apuntat un soci de social a {} i, com que era plena, has passat a la llista d'espera. Si s'allibera una plaça, entraràs automàticament.","Se ha apuntado un socio de social en {} y, como estaba llena, has pasado a la lista de espera. Si se libera una plaza, entrarás automáticamente.","Un membre social s'est inscrit à {} et, comme c'était complet, vous passez en liste d'attente. Si une place se libère, vous entrerez automatiquement.","A social member signed up for {} and, as it was full, you moved to the waiting list. If a seat frees up, you'll get in automatically.","Un socio del sociale si è iscritto a {} e, essendo al completo, sei passato in lista d'attesa. Se si libera un posto, entrerai automaticamente.","Um sócio social inscreveu-se em {} e, como estava cheia, passaste para a lista de espera. Se vagar um lugar, entrarás automaticamente."],
+["Plaça provisional: la cedeixes si s'apunta un soci de social (fins a 10 min abans)","Plaza provisional: la cedes si se apunta un socio de social (hasta 10 min antes)","Place provisoire : vous la cédez si un membre social s'inscrit (jusqu'à 10 min avant)","Provisional seat: you give it up if a social member signs up (until 10 min before)","Posto provvisorio: lo cedi se si iscrive un socio del sociale (fino a 10 min prima)","Lugar provisório: cedes o lugar se um sócio social se inscrever (até 10 min antes)"],
 ["S'ha alliberat una plaça i has entrat automàticament a {}{}.","Se ha liberado una plaza y has entrado automáticamente en {}{}.","Une place s'est libérée et vous êtes entré automatiquement dans {}{}.","A seat freed up and you automatically got into {}{}.","Si è liberato un posto e sei entrato automaticamente in {}{}.","Vagou um lugar e entraste automaticamente em {}{}."],
 ["S'obre la segona barca a {}: ara hi ha {} places de vogador i {} de timonel.","Se abre la segunda barca en {}: ahora hay {} plazas de remero y {} de timonel.","La deuxième barque ouvre pour {} : il y a maintenant {} places de rameur et {} de barreur.","The second boat opens for {}: there are now {} rower seats and {} helmsman seats.","Si apre la seconda barca per {}: ora ci sono {} posti da vogatore e {} da timoniere.","Abre o segundo barco em {}: agora há {} lugares de remador e {} de timoneiro."],
 ["🚣🚣 2 barques","🚣🚣 2 barcas","🚣🚣 2 barques","🚣🚣 2 boats","🚣🚣 2 barche","🚣🚣 2 barcos"],
@@ -1739,6 +1742,7 @@ function personalOutingState(o){
   const cannotAttend=safeArr(o.noAttend).some(entryMatchesCurrent);
   if(amHelm)return {text:"Estàs apuntat com a timonel",icon:"⛵",bg:"#e6f4ee",col:GREEN,active:true};
   if(signup?.isReserve)return {text:"Estàs en reserva",icon:"🤎",bg:"#fff5ec",col:"#8b4513",active:true};
+  if(signup&&entryIsCompOnly(signup)&&compBumpWindowOpen(o))return {text:"Plaça provisional: la cedeixes si s'apunta un soci de social (fins a 10 min abans)",icon:"🏆",bg:"#fff8ee",col:"#b07a10",active:true};
   if(signup)return {text:"Estàs apuntat com a vogador",icon:"✅",bg:"#e6f4ee",col:GREEN,active:true};
   if(waitIdx>=0)return {text:`Estàs en llista d'espera · posició ${waitIdx+1}`,icon:"⏳",bg:"#fff8ee",col:"#b07a10",active:true};
   if(cannotAttend)return {text:"Has indicat que no pots venir",icon:"❌",bg:"#fff0f0",col:RED,active:true};
@@ -3480,7 +3484,10 @@ async function signup(oid,asHelm=false){
         markWaitlistPriority(entry,o);
         o.waitlist.push(entry);
         addOutingLog(o,"waitlist_join",`${S.userName} entra a la llista d'espera de ${outingLabel(o)}${entry.groupPriority?" amb prioritat de grup":""}.`);
-        showToast("ok","Has entrat a la llista d'espera.");
+        // Si hi ha algú només de competició ocupant plaça, el soci de social li passa davant.
+        if(!entryIsCompOnly(entry))bumpCompOnlyForSocial(o);
+        if(o.signups.some(entryMatchesCurrent))showToast("ok","T'has apuntat correctament.");
+        else showToast("ok","Has entrat a la llista d'espera.");
       }
     }
     if(await commitOutings()===TXN_RETRY)return TXN_RETRY;
@@ -4322,7 +4329,9 @@ function nextWaitlistCandidate(o,priorityOnly=false,allowOthers=false){
   const priority=wait.find(w=>waitEntryHasGroupPriority(w,o));
   if(priorityOnly)return priority||null;
   if(priority)return priority;
-  return allowOthers?wait[0]:null;
+  if(!allowOthers)return null;
+  // Els socis de social passen davant dels que només són de competició.
+  return wait.find(w=>!entryIsCompOnly(w))||wait[0];
 }
 
 function removeFromWaitlist(o,entry){
@@ -4346,6 +4355,52 @@ function promoteWaitlistEntry(o,entry,asReserve=false){
 
 // Llista d'espera amb prioritat de grup. Si groupOnly=true, només puja gent del grup de la sortida.
 function reconcileOutingWaitlist(o){
+  let changed=reconcileOutingWaitlistBase(o);
+  if(bumpCompOnlyForSocial(o))changed=true;
+  return changed;
+}
+// ── Socis només de competició (sense grup social) ───────────────────────────
+// Regla de Nacho (27/12/2026): només s'apunten a sortides socials quan s'obren a tothom,
+// i si la sortida és plena i s'apunta un soci de social, l'últim de competició perd la plaça
+// i passa a la llista d'espera (darrere dels de social), amb avís. Fins a 10 min abans.
+const COMP_BUMP_CUTOFF_MIN=10;
+function memberIsCompOnly(m){return !!m&&memberGroupIds(m).length===0;}
+function entryIsCompOnly(e){return memberIsCompOnly(memberFromEntry(e));}
+function compBumpWindowOpen(o){
+  const start=outingStartDateTime(o);
+  if(!start)return false;
+  return Date.now()<start.getTime()-COMP_BUMP_CUTOFF_MIN*60000;
+}
+function bumpCompOnlyForSocial(o){
+  if(!o||isPastOuting(o)||!compBumpWindowOpen(o))return false;
+  let changed=false;
+  for(let guard=0;guard<40;guard++){
+    const social=safeArr(o.waitlist).filter(w=>!entryIsCompOnly(w));
+    const cand=social.find(w=>waitEntryHasGroupPriority(w,o))||(openTriggerReached(o)?social[0]:null);
+    if(!cand)break;
+    let idx=-1;
+    for(let i=o.signups.length-1;i>=0;i--){if(entryIsCompOnly(o.signups[i])){idx=i;break;}}
+    if(idx<0)break;
+    const victim=o.signups[idx];
+    const asReserve=!!victim.isReserve;
+    o.signups.splice(idx,1);
+    removeFromWaitlist(o,cand);
+    const promoted={...cand};
+    if(asReserve)promoted.isReserve=true;else delete promoted.isReserve;
+    o.signups.splice(idx,0,promoted);
+    const back={...victim,bumpedAt:nowIso()};
+    delete back.isReserve;delete back.groupPriority;
+    const firstComp=o.waitlist.findIndex(w=>entryIsCompOnly(w));
+    if(firstComp<0)o.waitlist.push(back);else o.waitlist.splice(firstComp,0,back);
+    addPersonalAviso(o,back,"comp_bumped","Has perdut la plaça",`S'ha apuntat un soci de social a ${outingLabel(o)} i, com que era plena, has passat a la llista d'espera. Si s'allibera una plaça, entraràs automàticament.`);
+    if(!entryMatchesCurrent(promoted))addPersonalAviso(o,promoted,"waitlist_promoted","Has entrat a la sortida",`S'ha alliberat una plaça i has entrat automàticament a ${outingLabel(o)}${asReserve?" com a reserva":""}.`);
+    addOutingLog(o,"comp_bumped",`${promoted.name} (social) ocupa la plaça de ${back.name} (només competició) a ${outingLabel(o)}; ${back.name} passa a la llista d'espera.`);
+    changed=true;
+    normalizeReserveSlots(o);
+  }
+  return changed;
+}
+function reconcileOutingWaitlistBase(o){
   if(!o||isPastOuting(o))return false;
   let changed=normalizeOutingEntries(o);
   if(maybeOpenSecondBoat(o))changed=true;

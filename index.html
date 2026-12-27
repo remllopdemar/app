@@ -263,6 +263,8 @@ const I18N_DATA=[["Masculí", "Masculino", "Masculin", "Men's", "Maschile", "Mas
 ["Les claus no coincideixen","Las claves no coinciden","Les mots de passe ne correspondent pas","Passwords don't match","Le password non coincidono","As palavras-passe não coincidem"],
 ["Clau incorrecta","Clave incorrecta","Mot de passe incorrect","Wrong password","Password errata","Palavra-passe incorreta"],
 ["El nom és obligatori","El nombre es obligatorio","Le nom est obligatoire","Name is required","Il nome è obbligatorio","O nome é obrigatório"],
+["— Tria el teu grup —","— Elige tu grupo —","— Choisissez votre groupe —","— Choose your group —","— Scegli il tuo gruppo —","— Escolhe o teu grupo —"],
+["Tria el teu grup social","Elige tu grupo social","Choisissez votre groupe social","Choose your social group","Scegli il tuo gruppo sociale","Escolhe o teu grupo social"],
 ["Selecciona almenys una secció","Selecciona al menos una sección","Sélectionnez au moins une section","Select at least one section","Seleziona almeno una sezione","Seleciona pelo menos uma secção"],
 ["No s'ha pogut crear la clau","No se ha podido crear la clave","Impossible de créer le mot de passe","Could not create the password","Impossibile creare la password","Não foi possível criar a palavra-passe"],
 ["Rebutjar la sol·licitud?","¿Rechazar la solicitud?","Refuser la demande ?","Reject the request?","Rifiutare la richiesta?","Rejeitar o pedido?"],
@@ -918,7 +920,7 @@ let S={
   memberId:null,userName:"",userGroupId:null,userSections:[],capGroupId:null,
   selectedMemberId:null,   // id del membre identificat al pas soci-name
   loginName:"",            // nom escrit al pas soci-name (es conserva si hi ha error)
-  regErr:"",regSections:["social"],  // estat del formulari de registre
+  regErr:"",regSections:[],  // estat del formulari de registre
   screen:"inici",section:"competicio",
   showForm:false,showAvisForm:false,editAvisId:null,showMembreForm:false,showLogoutConfirm:false,showMemberAdded:false,memberAdded:null,editMemberId:null,editMemberSections:["social"],showOutingHistory:false,showOtherGroups:false,outingHistoryPage:0,avisFilter:"all",avisLogPage:0,pollVotersOpen:{},
   selectedCalDate:null,showEventForm:false,editEventId:null,eventErr:"",
@@ -1781,7 +1783,7 @@ function renderLogin(){
   if(S.loginStep==="choose")return wrap(`<div style="width:100%;max-width:300px">
     ${btnP("⚓ PATRÓ","go({loginStep:'patron-pin',pinErr:false,pinErrMsg:''})")}
     ${btnS("🚣 SOCI / CAP DE GRUP","startSociLogin()")}
-    ${btnT("+ Crear compte nou","go({loginStep:'register',regErr:'',regSections:['social']})")}
+    ${btnT("+ Crear compte nou","go({loginStep:'register',regErr:'',regSections:[],regComp:[],regGrup:''})")}
     <div style="text-align:center;margin-top:14px">${langSelect(false)}</div>
   </div>`);
 
@@ -1827,7 +1829,7 @@ function renderLogin(){
 
   // ── FORMULARI DE REGISTRE ─────────────────────────────────────────────────
   if(S.loginStep==="register"){
-    const grpOpts=S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join("");
+    const grpOpts=`<option value=""${S.regGrup?"":" selected"}>— Tria el teu grup —</option>`+S.groups.map(g=>`<option value="${g.id}"${String(S.regGrup)===String(g.id)?" selected":""}>${esc(g.name)}</option>`).join("");
     const regSel=`width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(27,58,122,.9);color:#fff;font-size:18px;outline:none;box-sizing:border-box;margin-bottom:10px`;
     const secBtn=(sec,label)=>`<button onclick="togRegSec('${sec}')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid ${S.regSections.includes(sec)?"#fff":"rgba(255,255,255,.2)"};background:${S.regSections.includes(sec)?"rgba(255,255,255,.15)":"transparent"};color:#fff;font-size:17px;font-weight:${S.regSections.includes(sec)?700:400};cursor:pointer">${label}</button>`;
     return wrap(`<div style="width:100%;max-width:320px">
@@ -1837,7 +1839,7 @@ function renderLogin(){
         <div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Seccions *</div>
         <div style="display:flex;gap:8px">${secBtn("competicio","🏆 Competició")}${secBtn("social","⚓ Social")}</div>
       </div>
-      ${S.regSections.includes("social")?`<div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Grup social *</div><select id="reg-grup" style="${regSel}">${grpOpts}</select>`:""}
+      ${S.regSections.includes("social")?`<div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Grup social *</div><select id="reg-grup" onchange="S.regGrup=this.value" style="${regSel}">${grpOpts}</select>`:""}
       ${S.regSections.includes("competicio")?`<div style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Grup de competició *</div><div style="display:flex;gap:6px;margin-bottom:12px">${COMP_GROUPS.map(g=>{const on=safeArr(S.regComp).includes(g.id);return `<button onclick="togRegComp('${g.id}')" style="flex:1;padding:10px 4px;border-radius:8px;border:1.5px solid ${on?"#fff":"rgba(255,255,255,.2)"};background:${on?"rgba(255,255,255,.15)":"transparent"};color:#fff;font-size:16px;font-weight:${on?700:400};cursor:pointer">${g.ico} ${g.name}</button>`;}).join("")}</div><div style="font-size:14px;color:rgba(255,255,255,.45);margin:-6px 0 12px">Pots triar-ne més d'un.</div>`:""}
       ${pinInp("reg-pin","Crea la teva clau (mínim 6 car.) *")}
       ${pinInp("reg-pin2","Confirma la clau *")}
@@ -1951,18 +1953,21 @@ function doLoginSoci(m){
 function togRegComp(id){const c=safeArr(S.regComp);go({regComp:c.includes(id)?c.filter(x=>x!==id):[...c,id]});}
 function togRegSec(sec){
   const next=S.regSections.includes(sec)?S.regSections.filter(x=>x!==sec):[...S.regSections,sec];
-  go({regSections:normalizeSections(next)});
+  // Sense valor per defecte: el soci ha de triar la secció (abans venia Social marcat i
+  // qui només volia Competició acabava al grup A sense voler).
+  go({regSections:next.filter(x=>x==="social"||x==="competicio")});
 }
 
 async function submitRegister(){
   const nom=cleanName(document.getElementById("reg-nom")?.value||"");
   const soc=S.regSections.includes("social"),compSec=S.regSections.includes("competicio");
-  const gid=soc?(parseInt(document.getElementById("reg-grup")?.value)||S.groups[0]?.id):null;
+  const gid=soc?(parseInt(document.getElementById("reg-grup")?.value||S.regGrup)||null):null;
   const comp=compSec?safeArr(S.regComp).filter(id=>compGroup(id)):[];
   const pin=document.getElementById("reg-pin")?.value||"";
   const pin2=document.getElementById("reg-pin2")?.value||"";
   if(!nom)return go({regErr:"El nom és obligatori"});
   if(!S.regSections.length)return go({regErr:"Selecciona almenys una secció"});
+  if(soc&&!gid)return go({regErr:"Tria el teu grup social"});
   if(compSec&&!comp.length)return go({regErr:"Tria el teu grup de competició"});
   if(pin.length<MIN_PIN_LEN)return go({regErr:`La clau ha de tenir mínim ${MIN_PIN_LEN} caràcters`});
   if(pin!==pin2)return go({regErr:"Les claus no coincideixen"});
